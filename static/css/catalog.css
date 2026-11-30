@@ -256,11 +256,14 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}
 .carton-dim circle{fill:var(--blue)}
 .carton-dim text{fill:var(--ink);font-family:var(--font-sans);font-weight:600}
 /* style and view share a row, the three sizes share the next, so the controls
-   use the column's width instead of stacking down it */
-.carton-controls{display:grid;grid-template-columns:auto auto;justify-content:start;gap:var(--space-6) var(--space-8);width:100%}
+   use the column's width instead of stacking down it. The last track is flexible,
+   so rows spanning it (sizes, prices, the custom note) never size the tracks: text
+   that changes with each size can't resize the inputs under the visitor's cursor. */
+.carton-controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-6) var(--space-8);width:100%}
+.carton-controls>.seg{justify-self:start}
 .carton-controls .dims,.carton-controls p{grid-column:1 / -1}
-.carton-controls /* the drawn size's prices: quantity over price, wrapping across the column */
-.carton-prices{grid-column:1 / -1;display:flex;flex-direction:column;gap:var(--space-2)}
+/* the drawn size's prices: quantity over price, wrapping across the column */
+.carton-controls .carton-prices{grid-column:1 / -1;display:flex;flex-direction:column;gap:var(--space-2)}
 .carton-prices:empty{display:none}
 .carton-custom{grid-column:1 / -1;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-4)}
 .carton-custom p{max-width:var(--size-measure)}
