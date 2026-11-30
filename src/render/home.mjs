@@ -34,7 +34,7 @@ function categorySection(category) {
 function indexSection(catalog) {
   const { categories } = catalog
   const nav = categories
-    .map((category) => `<a href="#${e(category.slug)}">${e(category.name)}<span>${category.products.length}</span></a>`)
+    .map((category) => `<a href="#${e(category.slug)}"><i aria-hidden="true"></i><span class="ixnav-name">${e(category.name)}</span><span class="ixnav-count">${category.products.length}</span></a>`)
     .join("")
   return `<section id="index" class="wrap sec index" aria-labelledby="index-h">
 <h1 id="index-h" class="heading-xl">Explore the catalog</h1>

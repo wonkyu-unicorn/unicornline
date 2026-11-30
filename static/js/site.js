@@ -80,6 +80,44 @@ function setUpStickySearch() {
   }).observe(sentinel)
 }
 
+// Marks the menu link for the category at the top of the list: the last shown
+// section whose top has reached the line under the sticky search bar (where a
+// menu link scrolls it to), or the last one once the page can't scroll further.
+function setUpCategorySpy() {
+  const nav = document.querySelector(".ixnav")
+  if (!nav) return
+  const links = [...nav.querySelectorAll("a[href^='#']")]
+  const sections = links.map((link) => document.getElementById(link.hash.slice(1)))
+  let frame = 0
+
+  function update() {
+    frame = 0
+    const shown = sections.filter((section) => section && !section.hidden)
+    if (!shown.length) return mark(null)
+    const line = parseFloat(getComputedStyle(shown[0]).scrollMarginTop) || 0
+    const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+    let current = shown[0]
+    for (const section of shown) if (section.getBoundingClientRect().top <= line + 1) current = section
+    mark(atBottom && window.scrollY > 0 ? shown.at(-1) : current)
+  }
+
+  function mark(section) {
+    links.forEach((link, index) => {
+      if (sections[index] === section) link.setAttribute("aria-current", "location")
+      else link.removeAttribute("aria-current")
+    })
+  }
+
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(update)
+  }
+  window.addEventListener("scroll", schedule, { passive: true })
+  window.addEventListener("resize", schedule)
+  // Searching hides sections, which changes the list's height.
+  if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(sections.find(Boolean).parentElement)
+  update()
+}
+
 function setUpSearch() {
   const input = document.querySelector("[data-search]")
   if (!input) return
@@ -262,4 +300,5 @@ function setUpGallery() {
 
 setUpSearch()
 setUpStickySearch()
+setUpCategorySpy()
 setUpGallery()
