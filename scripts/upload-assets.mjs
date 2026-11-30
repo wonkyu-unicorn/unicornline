@@ -5,6 +5,7 @@
 import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
 import { createR2Client } from "./lib/r2.mjs"
+import { fileURLToPath } from "node:url"
 
 const UPLOAD_CONCURRENCY = 4
 const CACHE_CONTROL = "public, max-age=86400"
@@ -18,7 +19,7 @@ const CONTENT_TYPES = {
   ".avif": "image/avif",
 }
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const CONTENT_DIR = path.join(ROOT, "content")
 
 export function collectAssetKeys(value, keys = new Set()) {

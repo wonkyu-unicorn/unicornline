@@ -13,8 +13,9 @@ import { readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs"
 import { KINDS } from "../static/js/carton.js"
+import { fileURLToPath } from "node:url"
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const UNIT = "in."
 const DEFAULT_SIZE = "2x2x5"
 const ITEM_HEADER = "ITEM NO"

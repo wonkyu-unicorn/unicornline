@@ -11,8 +11,9 @@ import { renderProduct } from "./render/product.mjs"
 import { renderViewer } from "./render/viewer.mjs"
 import { renderNotFound } from "./render/not-found.mjs"
 import { productPath, categoryPath } from "./urls.mjs"
+import { fileURLToPath } from "node:url"
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const DIST = path.join(ROOT, "dist")
 const PDFJS_FILES = ["pdf.min.mjs", "pdf.worker.min.mjs"]
 

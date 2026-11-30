@@ -8,12 +8,13 @@ import sharp from "sharp"
 import { loadContent } from "../src/content.mjs"
 import { variantKey, widthsFor } from "../src/images.mjs"
 import { createR2Client } from "./lib/r2.mjs"
+import { fileURLToPath } from "node:url"
 
 const WEBP_QUALITY = 82
 const CONCURRENCY = 4
 const CACHE_CONTROL = "public, max-age=31536000, immutable"
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const CACHE_DIR = path.join(ROOT, ".export", "variants")
 
 function collectImages(products) {

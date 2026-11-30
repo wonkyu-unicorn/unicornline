@@ -3,8 +3,9 @@
 
 import { readFile, readdir, stat } from "node:fs/promises"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "dist")
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist")
 const LINK_PATTERN = /\s(?:href|src)="([^"]+)"/g
 
 function decodeEntities(value) {
