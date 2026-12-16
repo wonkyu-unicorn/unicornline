@@ -9,12 +9,10 @@ export function renderNotFound(catalog, config) {
     description: "This page doesn't exist.",
     path: "/404.html",
     head: '<meta name="robots" content="noindex">\n',
-    main: `<section class="wrap sec nf">
-<div class="stack-6">
-<h1 class="display-md">Page not found</h1>
-<p class="lead">This page doesn't exist or has moved. Every product is listed in the catalog.</p>
-<a class="btn" href="${homePath()}">Go to the catalog</a>
-</div>
+    main: `<section class="nf ink-stack">
+<h1 class="ink-h1">Page not found</h1>
+<p class="ink-text lead">This page doesn't exist or has moved. Every product is listed in the catalog.</p>
+<div><a class="ink-button" href="${homePath()}">Go to the catalog</a></div>
 </section>`,
   })
 }

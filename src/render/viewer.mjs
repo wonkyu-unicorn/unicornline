@@ -16,24 +16,32 @@ export function collectDocuments(catalog) {
   return Object.fromEntries(Object.entries(documents).filter(([key]) => key.toLowerCase().endsWith(".pdf")))
 }
 
+const LOADER = '<span class="ink-loader" aria-hidden="true"><span class="ink-loader-dot"></span><span class="ink-loader-dot"></span><span class="ink-loader-dot"></span></span>'
+
+// A workspace: the grey board, with the toolbar as a sheet of its own and the
+// document's pages below it, each one a sheet (viewer.js adds them).
 export function renderViewer(catalog, config) {
   const documents = JSON.stringify(collectDocuments(catalog)).replace(/</g, "\\u003c")
-  const main = `<div class="vbar">
-<div class="wrap vbar-in">
-<h1 class="heading-sm" data-viewer-title>Document</h1>
+  const main = `<div class="ink-workspace vwork">
+<div class="vbar">
+<div class="ink-container">
+<div class="ink-sheet vbar-in">
+<h1 class="ink-h4" data-viewer-title>Document</h1>
 <div class="vtools">
-<a href="${homePath()}" data-viewer-back>Back to catalog</a>
-<span aria-live="polite" data-viewer-page></span>
-<button type="button" data-viewer-zoom="out" aria-label="Zoom out">&minus;</button>
-<button type="button" data-viewer-zoom="in" aria-label="Zoom in">+</button>
-<button type="button" data-viewer-zoom="fit" class="vfit">Fit to width</button>
-<a href="#" data-viewer-download>Download PDF</a>
+<a class="ink-link" href="${homePath()}" data-viewer-back>Back to catalog</a>
+<span class="ink-text ink-text-sm ink-text-2 ink-num" aria-live="polite" data-viewer-page></span>
+<span class="ink-button-group">
+<button type="button" class="ink-icon-button" data-variant="light" data-size="sm" data-viewer-zoom="out" aria-label="Zoom out" data-tooltip="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button type="button" class="ink-icon-button" data-variant="light" data-size="sm" data-viewer-zoom="in" aria-label="Zoom in" data-tooltip="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+</span>
+<button type="button" class="ink-button" data-variant="light" data-size="sm" data-viewer-zoom="fit">Fit to width</button>
+<a class="ink-button" data-variant="black" data-size="sm" href="#" data-viewer-download>Download PDF</a>
 </div>
 </div>
 </div>
-<div class="vpages">
-<div class="wrap">
-<p class="vstatus" data-viewer-status><span class="loader" aria-hidden="true"><span></span><span></span><span></span><span></span></span>Loading document</p>
+</div>
+<div class="ink-container vpages">
+<div class="ink-text vstatus" data-viewer-status>${LOADER}Loading document</div>
 <div data-viewer-pages></div>
 </div>
 </div>
@@ -46,6 +54,7 @@ export function renderViewer(catalog, config) {
     description: "View catalog documents.",
     path: "/viewer/",
     main,
+    sheet: false,
     head: `<meta name="robots" content="noindex">\n<meta name="asset-base-url" content="${e(config.assetBaseUrl)}">\n`,
     scripts: ["/js/viewer.js"],
   })

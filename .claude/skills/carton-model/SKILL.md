@@ -30,9 +30,8 @@ sizing). Revisit if one of those gains a size table or custom sizes.
 | File | Role |
 | --- | --- |
 | `static/js/solids.js` | Rigid solids with no moving parts (favor wedge, pillow, wall panel), as faces tagged with a `surface` and `printed`. |
-| `static/js/carton.js` | Pure geometry and SVG rendering, shared by the build and the browser. `KINDS`, `cartonState`, `cartonGeometry`, `cartonPolygons`, `renderCartonSvg`, `cartonViewBox`, sizing helpers (`itemForSize`, `steppedSize`, `customSizeMessage`, `customSizeProduct`). |
+| `static/js/carton.js` | Pure geometry and SVG rendering, shared by the build and the browser. `KINDS`, `cartonState`, `cartonGeometry`, `cartonPolygons`, `renderCartonSvg`, `cartonViewBox`, sizing helpers (`itemForSize`, `steppedSize`, `customSizeMessage`, `customSizeQuote`). |
 | `static/js/carton-view.js` | Browser: reads the form, tweens between states, updates prices, step buttons and the custom-price block. |
-| `static/js/segmented.js` | The design system's segmented control (style and view). |
 | `static/js/price-row.js` | Renders the matching pricing row as quantity and price pairs (build and browser). |
 | `src/render/carton-model.mjs` | Server render: gallery panel, gallery thumbnail, the controls form. |
 | `src/render/product.mjs` | Puts the panel and thumbnail in the gallery and the controls in the left column in place of the quote button. |
@@ -92,7 +91,7 @@ table and spot-check several rows against the PDF before writing.
 - **Never through each other.** Flaps at one end take turns. Dust flaps close before the lid or majors (the fold windows in `foldStateAt`). Two majors that close onto each other split their fold with `backFold` and `frontFold`, so the front one only comes down once the back one lies flat. Flaps folding in from opposite edges reach under half the span (`FACING_FLAP_REACH`). Dust flaps next to a tuck get a relief cut sized by `tuckRelief`, so the tuck slides down past them. The flap-crossing test walks `foldStateAt` both ways; when you change folding, break one of these rules on purpose and confirm the test fails.
 - **Painter's order.** Bottom flaps behind the walls, then the interior, cavity tucks, walls and print panel, then bottom flaps on near edges once they pass `FLAT_ANGLE`, then the top flaps. Top flaps: open, far before near; nearly flat, in closing order (dust flaps, back, front).
 - **Dimension lines.** W, L and D always show. L and W drop below the lowest open bottom flap with dashed extension lines, and they always count toward the frame, so the view doesn't jump.
-- **Colors.** Only the design system's illustration tones: paper and illus-grey for board, illus-ink for the shadowed cavity, blue for the print panel. Every kind, the sleeve included, uses the same shadowed interior.
+- **Colors.** Only the design system's illustration tones: paper and illus-grey for board, illus-ink for the shadowed cavity, a mid grey (`#575757`) for the print panel. No hue anywhere: the dimension lines are `--ink-text-2` grey, not cyan or blue. Every kind, the sleeve included, uses the same shadowed interior.
 - **Animation.** `carton-view.js` tweens every change through `foldStateAt` in `carton.js`. Opening runs lid then dust; closing runs dust then lid. A style change first folds the bottom shut. Reduced motion jumps straight to the result.
 
 ## Pricing behaviour

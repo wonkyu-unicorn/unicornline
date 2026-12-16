@@ -32,15 +32,16 @@ const DIMENSION_OFFSET = 0.45
 const VIEWER = [1, 1, 1]
 
 // The design system's illustration tones: paper and illus-grey for the board,
-// illus-ink for the shadowed cavity, blue for the printed panel.
+// illus-ink for the shadowed cavity, a mid grey for the printed panel. All neutral:
+// the drawings carry no hue.
 const COLORS = {
   ink: "#0b0b0b",
   outside: "#ffffff",
-  outsideShade: "#dde0e6",
-  inside: "#dde0e6",
-  insideDeep: "#12151a",
-  flapInside: "#dde0e6",
-  print: "#0033ff",
+  outsideShade: "#e0e0e0",
+  inside: "#e0e0e0",
+  insideDeep: "#151515",
+  flapInside: "#e0e0e0",
+  print: "#575757",
 }
 
 // What each size means for a kind: the field label, the letter on its dimension
@@ -693,10 +694,10 @@ export function customSizeMessage(state, unit) {
   return `This size isn't in our price table, but we make them to any size. Send us the ${formatSize(state, unit)} size and the quantity you need, and we'll price it for you.`
 }
 
-// What the quote form receives as the product, so the request names the size.
-export function customSizeProduct(productName, state, unit) {
-  const styleLabel = KINDS[state.kind].styles?.[state.style]
-  return [productName, styleLabel?.toLowerCase(), formatSize(state, unit)].filter(Boolean).join(", ")
+// What the quote page receives for a size not in the table: the closure style (for a
+// kind that has one) and the size, so the request names the box exactly.
+export function customSizeQuote(state, unit) {
+  return { style: KINDS[state.kind].styles?.[state.style] ?? "", size: formatSize(state, unit) }
 }
 
 export function sizeLimits(sizes) {

@@ -27,9 +27,18 @@ function readRequest() {
   return { key, title: documents[key], back: safeBack }
 }
 
+// The status line becomes an Ink notice: a magenta-tint alert that says "Error:".
 function showError(message) {
+  const title = document.createElement("p")
+  title.className = "ink-alert-title"
+  title.textContent = "Error: Couldn't open the document"
+  const body = document.createElement("div")
+  body.className = "ink-alert-message"
+  body.textContent = message
+  status.className = "ink-alert ink-tone-m vstatus"
+  status.setAttribute("role", "alert")
+  status.replaceChildren(title, body)
   status.hidden = false
-  status.textContent = message
 }
 
 function setUpChrome({ title, back }, fileUrl) {
@@ -67,7 +76,7 @@ function buildSlots(pdf, firstPageAspect) {
   const slots = []
   for (let number = 1; number <= pdf.numPages; number++) {
     const slot = document.createElement("div")
-    slot.className = "vpage"
+    slot.className = "ink-sheet vpage"
     slot.dataset.page = String(number)
     slot.setAttribute("role", "img")
     slot.setAttribute("aria-label", `Page ${number} of ${pdf.numPages}`)

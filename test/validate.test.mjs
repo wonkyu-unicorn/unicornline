@@ -64,9 +64,16 @@ test("asset URLs join the base and key without doubled slashes", () => {
   assert.equal(assetUrl("https://files.example.com/", "files/a b.pdf"), "https://files.example.com/files/a%20b.pdf")
 })
 
-test("the quote link carries the product name ahead of the #quote anchor", () => {
+test("the quote link carries the product name", () => {
   assert.equal(
-    quoteUrlFor("https://www.unicorngraphics.com/#quote", "Notable™ (Notebooks)"),
-    "https://www.unicorngraphics.com/?product=Notable%E2%84%A2+%28Notebooks%29#quote",
+    quoteUrlFor("https://unicorngraphics.com/quote", "Notable™ (Notebooks)"),
+    "https://unicorngraphics.com/quote?product=Notable%E2%84%A2+%28Notebooks%29",
+  )
+})
+
+test("the quote link carries a custom size's style and size", () => {
+  assert.equal(
+    quoteUrlFor("https://unicorngraphics.com/quote", "Folding Cartons (Tuck End)", { style: "Reverse tuck end", size: "3 x 3 x 9 in." }),
+    "https://unicorngraphics.com/quote?product=Folding+Cartons+%28Tuck+End%29&style=Reverse+tuck+end&size=3+x+3+x+9+in.",
   )
 })

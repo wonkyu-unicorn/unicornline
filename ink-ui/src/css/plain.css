@@ -1,0 +1,11 @@
+/* Ink UI for any project without Mantine (plain HTML, templates, Vue, Svelte, React without
+   Mantine): every stylesheet in the order it must load. Link this one file, then put
+   class="ink-ui" data-ink-palette="process" on <body>. The components are ink-components.css;
+   ../../reference.html shows each with its markup. (A Mantine app loads index.css instead.) */
+@import './standalone.css';
+@import './fonts.css';
+@import './uims-patterns.css';
+@import './paper-tokens.css';
+@import './motion-vars.css';
+@import './ink.css';
+@import './ink-components.css';

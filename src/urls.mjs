@@ -28,9 +28,13 @@ export function absoluteUrl(siteUrl, path) {
   return `${siteUrl.replace(/\/+$/, "")}${path}`
 }
 
-// Lets the quote form on the main site know which product the visitor came from.
-export function quoteUrlFor(quoteUrl, productName) {
+// The main site's quote page, told which product the visitor came from and, for a box
+// made to a size of their own, its style and size: ?product=, &style=, &size=. The page
+// shows them above the form and they go in the email to the team.
+export function quoteUrlFor(quoteUrl, productName, { style = "", size = "" } = {}) {
   const url = new URL(quoteUrl)
   url.searchParams.set("product", productName)
+  if (style) url.searchParams.set("style", style)
+  if (size) url.searchParams.set("size", size)
   return url.toString()
 }

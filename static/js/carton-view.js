@@ -1,9 +1,8 @@
 // Animates the carton model between states as the visitor changes style, view or
 // size, and highlights the matching row in the pricing table.
 
-import { renderCartonSvg, cartonViewBox, cartonState, foldStateAt, FOLDS, itemForSize, steppedSize, sizeLimits, sizeMessage, customSizeMessage, customSizeProduct } from "/js/carton.js"
+import { renderCartonSvg, cartonViewBox, cartonState, foldStateAt, FOLDS, itemForSize, steppedSize, sizeLimits, sizeMessage, customSizeMessage, customSizeQuote } from "/js/carton.js"
 import { priceRowHtml } from "/js/price-row.js"
-import "/js/segmented.js"
 
 const MIN_SIZE = 1
 const FOLD_DURATION_MS = 1100
@@ -86,7 +85,7 @@ function setUpCarton(root) {
   const priceRows = [...document.querySelectorAll(".ptable tbody tr")]
   const priceColumns = [...document.querySelectorAll(".ptable thead th")].map((cell) => ({
     label: cell.textContent.trim(),
-    quantity: cell.classList.contains("num"),
+    quantity: cell.classList.contains("ink-num"),
   }))
 
   function readTarget() {
@@ -131,8 +130,13 @@ function setUpCarton(root) {
     if (!needed) return
     const { unit, product, quoteBase } = custom.dataset
     customText.textContent = customSizeMessage(target, unit)
+    // The same link the build writes (quoteUrlFor in src/urls.mjs), for the size now drawn.
     const url = new URL(quoteBase)
-    url.searchParams.set("product", customSizeProduct(product, target, unit))
+    url.searchParams.set("product", product)
+    const { style, size } = customSizeQuote(target, unit)
+    if (style) url.searchParams.set("style", style)
+    else url.searchParams.delete("style")
+    url.searchParams.set("size", size)
     customLink.href = url.toString()
   }
 

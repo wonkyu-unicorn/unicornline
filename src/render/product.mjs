@@ -4,7 +4,7 @@ import { variantKey, widthsFor } from "../images.mjs"
 import { renderPage } from "./layout.mjs"
 import { cartonModelPanel, cartonModelThumb, cartonModelControls } from "./carton-model.mjs"
 
-const MAIN_IMAGE_SIZES = "(max-width: 900px) calc(100vw - 64px), 520px"
+const MAIN_IMAGE_SIZES = "(max-width: 1024px) calc(100vw - 96px), 560px"
 const PRICES_CURRENCY_NOTE = "Prices in USD."
 const DOCUMENT_LABELS = [
   ["template", "Template"],
@@ -29,10 +29,11 @@ function mainImageUrl(config, image) {
   return assetUrl(config.assetBaseUrl, variantKey(image.key, preferred))
 }
 
+// Ink's breadcrumbs draw the "/" between the parts themselves.
 function breadcrumb(product, category) {
-  return `<nav class="crumbs" aria-label="Breadcrumb">
-<a href="${homePath()}">Catalog</a><span aria-hidden="true">/</span>
-<a href="${homePath()}#${e(category.slug)}">${e(category.name)}</a><span aria-hidden="true">/</span>
+  return `<nav class="ink-breadcrumbs crumbs" aria-label="Breadcrumb">
+<a class="ink-link" href="${homePath()}">Catalog</a>
+<a class="ink-link" href="${homePath()}#${e(category.slug)}">${e(category.name)}</a>
 <span aria-current="page">${e(product.name)}</span>
 </nav>`
 }
@@ -46,10 +47,10 @@ function documentHref(config, file, backPath) {
 function documentLinks(product, company, config) {
   const back = productPath(product)
   const links = DOCUMENT_LABELS.filter(([field]) => product.documents[field]).map(
-    ([field, label]) => `<a href="${e(documentHref(config, product.documents[field], back))}">${label}</a>`,
+    ([field, label]) => `<a class="ink-link" href="${e(documentHref(config, product.documents[field], back))}">${label}</a>`,
   )
-  links.splice(1, 0, `<a href="${e(viewerPath(company.terms.key, back))}">Terms</a>`)
-  return `<div class="dl">${links.join("")}</div>`
+  links.splice(1, 0, `<a class="ink-link" href="${e(viewerPath(company.terms.key, back))}">Terms</a>`)
+  return `<div class="ink-group dl" style="--ink-gap: 8px 24px">${links.join("")}</div>`
 }
 
 function photoThumb(config, image, index, current) {
@@ -63,7 +64,8 @@ function videoThumb(product, id, index, total) {
 }
 
 // With a carton model, the interactive drawing takes the first slot and the
-// first photo waits, hidden, until its thumbnail is chosen.
+// first photo waits, hidden, until its thumbnail is chosen. The stage is a
+// registered frame (ink-frame): a soft hairline with a mark at each corner.
 function gallery(product, config) {
   const images = product.images.length ? product.images : [product.thumbnail]
   const [first] = images
@@ -75,16 +77,17 @@ function gallery(product, config) {
   ]
   const thumbs = items.length > 1 ? `<ul class="thumbs" aria-label="Product photos and videos">${items.join("")}</ul>` : ""
   const mainImage = `<img src="${e(mainImageUrl(config, first))}" srcset="${e(srcset(config, first))}" sizes="${MAIN_IMAGE_SIZES}" alt="${e(first.alt)}" width="${first.width}" height="${first.height}"${model ? " hidden" : ' fetchpriority="high"'} data-gallery-main>`
-  return `<div>
-<div class="pstage2" data-gallery-stage>${model ? cartonModelPanel(model) : ""}${mainImage}</div>
+  return `<div class="gallery">
+<div class="ink-frame pstage" data-gallery-stage>${model ? cartonModelPanel(model) : ""}${mainImage}</div>
 ${thumbs}
 </div>`
 }
 
+// The page's one main action: the spot colour (solid black), at the submit size.
 function quoteAction(product, company, config) {
-  return `<div class="pcta">
-<a href="${e(quoteUrlFor(config.quoteUrl, product.name))}" class="btn">Get a free quote</a>
-<p>Or call <a href="tel:${e(company.phoneE164)}">${e(company.phone)}</a></p>
+  return `<div class="ink-group pcta" style="--ink-gap: 12px 24px">
+<a href="${e(quoteUrlFor(config.quoteUrl, product.name))}" class="ink-button" data-size="lg">Get a free quote</a>
+<p class="ink-text">Or call <a class="ink-link" href="tel:${e(company.phoneE164)}">${e(company.phone)}</a></p>
 </div>`
 }
 
@@ -93,12 +96,12 @@ function quoteAction(product, company, config) {
 function productTop(product, category, catalog, config) {
   const { company } = catalog
   const { model } = product
-  return `<section class="wrap ptop-sec">
+  return `<section class="ptop-sec">
 ${breadcrumb(product, category)}
 <div class="ptop"${model ? " data-carton" : ""}>
-<div class="stack-6">
-<h1 class="display-md">${e(product.name)}</h1>
-<p class="lead">${e(product.description)}</p>
+<div class="ink-stack ptop-words">
+<h1 class="ink-h1">${e(product.name)}</h1>
+<p class="ink-text lead">${e(product.description)}</p>
 ${model ? cartonModelControls(model, { pricing: product.pricing, productName: product.name, quoteUrl: config.quoteUrl }) : quoteAction(product, company, config)}
 </div>
 ${gallery(product, config)}
@@ -108,8 +111,8 @@ ${gallery(product, config)}
 
 function specRow(label, items) {
   return `<div class="srow">
-<h3 class="heading-sm">${label}</h3>
-<ul>${items.map((item) => `<li>${e(item)}</li>`).join("")}</ul>
+<h3 class="ink-h4">${label}</h3>
+<ul class="ink-list">${items.map((item) => `<li>${e(item)}</li>`).join("")}</ul>
 </div>`
 }
 
@@ -126,28 +129,29 @@ function details(product, company, config) {
   // notesHtml is authored in content/ (trusted), so it is inserted as HTML.
   const notes = product.notesHtml
     ? `<div class="srow">
-<h3 class="heading-sm">Good to know</h3>
+<h3 class="ink-h4">Good to know</h3>
 <div class="prose">${product.notesHtml}</div>
 </div>`
     : ""
 
   return `<section class="half" aria-labelledby="spec-h">
-<div class="rule" aria-hidden="true"></div>
-<h2 id="spec-h" class="heading-xl sec-head">Information</h2>
+<h2 id="spec-h" class="ink-h3 ink-section-title sec-title">Information</h2>
 ${groups.map(([label, items]) => specRow(label, items)).join("\n")}
 ${notes}
 <div class="srow">
-<h3 class="heading-sm">Documents</h3>
+<h3 class="ink-h4">Documents</h3>
 ${documentLinks(product, company, config)}
 </div>
 </section>`
 }
 
+// An Ink table: column titles over a black rule, hairlines between rows, figures
+// right-aligned (ink-num). carton-view.js reads it through the ptable class.
 function priceTable(pricing, productName) {
   const head = pricing.columns
     .map((column) =>
       column.method
-        ? `<th scope="col" class="num">${e(formatQuantityLabel(column.label))}</th>`
+        ? `<th scope="col" class="ink-num">${e(formatQuantityLabel(column.label))}</th>`
         : `<th scope="col" class="col-text">${e(column.label)}</th>`,
     )
     .join("")
@@ -155,12 +159,12 @@ function priceTable(pricing, productName) {
     .map(
       (row) =>
         `<tr>${row
-          .map((cell, index) => `<td${pricing.columns[index].method ? ' class="num"' : ""}>${e(cell)}</td>`)
+          .map((cell, index) => `<td${pricing.columns[index].method ? ' class="ink-num"' : ""}>${e(cell)}</td>`)
           .join("")}</tr>`,
     )
     .join("\n")
-  return `<div class="pscroll" tabindex="0" role="region" aria-label="Pricing table for ${e(productName)}, scrolls sideways">
-<table class="ptable">
+  return `<div class="ink-table-scroll" tabindex="0" role="region" aria-label="Pricing table for ${e(productName)}, scrolls sideways">
+<table class="ink-table ptable">
 <thead><tr>${head}</tr></thead>
 <tbody>
 ${body}
@@ -171,11 +175,8 @@ ${body}
 
 function pricingSection(product) {
   return `<section class="half" aria-labelledby="price-h">
-<div class="rule" aria-hidden="true"></div>
-<div class="sec-head stack-6">
-<h2 id="price-h" class="heading-xl">Pricing by quantity</h2>
-<p class="lead">${e(product.pricing.note)} ${PRICES_CURRENCY_NOTE}</p>
-</div>
+<h2 id="price-h" class="ink-h3 ink-section-title sec-title">Pricing by quantity</h2>
+<p class="ink-text ink-text-2 price-note">${e(product.pricing.note)} ${PRICES_CURRENCY_NOTE}</p>
 ${priceTable(product.pricing, product.name)}
 </section>`
 }
@@ -183,14 +184,14 @@ ${priceTable(product.pricing, product.name)}
 function neighbourNav(neighbours) {
   if (!neighbours.previous || !neighbours.next) return ""
   return `<nav class="pn" aria-label="More in this category">
-<a class="link" href="${e(productPath(neighbours.previous))}">Previous: ${e(neighbours.previous.name)}</a>
-<a class="link" href="${e(productPath(neighbours.next))}">Next: ${e(neighbours.next.name)}</a>
+<a class="ink-link" href="${e(productPath(neighbours.previous))}">Previous: ${e(neighbours.previous.name)}</a>
+<a class="ink-link" href="${e(productPath(neighbours.next))}">Next: ${e(neighbours.next.name)}</a>
 </nav>`
 }
 
-// Information and the pricing sit side by side, 50:50, and stack below bp-md.
+// Information and the pricing sit side by side, 50:50, and stack below lg.
 function detailsAndPricing(product, catalog, config) {
-  return `<div class="wrap sec">
+  return `<div class="pdetails">
 <div class="halves">
 ${details(product, catalog.company, config)}
 ${pricingSection(product)}
@@ -212,5 +213,6 @@ export function renderProduct(product, catalog, config) {
       detailsAndPricing(product, catalog, config),
     ].join("\n"),
     scripts: product.model ? ["/js/site.js", "/js/carton-view.js"] : ["/js/site.js"],
+    quoteUrl: quoteUrlFor(config.quoteUrl, product.name),
   })
 }

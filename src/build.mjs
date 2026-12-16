@@ -23,8 +23,29 @@ async function writePage(urlPath, html) {
   await writeFile(file, html)
 }
 
+// The Ink UI design system's plain layer (ink-ui/src/css/plain.css), served as one
+// stylesheet: its @imports are inlined so the page makes one request, not eight.
+// The fonts sit beside it at ../fonts/, where its @font-face rules look for them.
+async function inlineImports(file) {
+  const css = await readFile(file, "utf8")
+  const parts = css.split(/@import\s+['"]([^'"]+)['"];/)
+  for (let index = 1; index < parts.length; index += 2) {
+    parts[index] = await inlineImports(path.join(path.dirname(file), parts[index]))
+  }
+  return parts.join("")
+}
+
+async function copyDesignSystem() {
+  const source = path.join(ROOT, "ink-ui", "src")
+  const target = path.join(DIST, "ink-ui")
+  await mkdir(path.join(target, "css"), { recursive: true })
+  await writeFile(path.join(target, "css", "ink-ui.css"), await inlineImports(path.join(source, "css", "plain.css")))
+  await cp(path.join(source, "fonts"), path.join(target, "fonts"), { recursive: true })
+}
+
 async function copyStatic() {
   await cp(path.join(ROOT, "static"), DIST, { recursive: true })
+  await copyDesignSystem()
   const pdfjsSource = path.join(ROOT, "node_modules", "pdfjs-dist", "build")
   await mkdir(path.join(DIST, "vendor", "pdfjs"), { recursive: true })
   for (const file of PDFJS_FILES) {

@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ink UI · plain HTML reference</title>
+    <link rel="stylesheet" href="src/css/plain.css" />
+    <style>
+      /* This page's own layout only; everything else is Ink UI. */
+      .ref-section {
+        display: grid;
+        gap: 24px;
+        padding-block: 32px;
+        border-bottom: var(--ink-rule-soft);
+      }
+      .ref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 32px 24px;
+        align-items: start;
+      }
+      .ref-note {
+        margin: 0;
+        max-width: 72ch;
+        color: var(--ink-text-2);
+      }
+      .ref-swatch {
+        display: grid;
+        grid-template-columns: 32px 1fr;
+        gap: 8px 12px;
+        align-items: center;
+        font-size: 14px;
+      }
+      .ref-swatch > span:nth-child(odd) {
+        width: 32px;
+        height: 32px;
+        outline: var(--ink-hair) solid var(--ink-k-16);
+      }
+    </style>
+  </head>
+  <body class="ink-ui" data-ink-palette="process">
+    <main class="ink-container" style="padding-block: 32px">
+      <div class="ink-sheet ink-pad ink-stack" style="--ink-gap: 0">
+        <header class="ink-stack" style="--ink-gap: 12px; padding-bottom: 24px">
+          <h1 class="ink-h1">Ink UI</h1>
+          <p class="ref-note">
+            Every part in plain HTML and CSS (<code>src/css/plain.css</code>, classes from
+            <code>ink-components.css</code>). No framework. Copy the markup; the small script at the end of this file
+            shows the only behaviour the page has to add (opening lists, menus and dialogs).
+          </p>
+        </header>
+
+        <!-- Foundations -->
+        <section class="ref-section" aria-labelledby="f">
+          <h2 class="ink-h3 ink-section-title" id="f">Foundations</h2>
+          <div class="ref-grid">
+            <div class="ref-swatch">
+              <span style="background: var(--ink-k)"></span><span><b>Black</b> · everything</span>
+              <span style="background: var(--ink-c)"></span><span><b>Cyan</b> · touch: focus, hover, on</span>
+              <span style="background: var(--ink-m)"></span><span><b>Magenta</b> · problems, late, Cancel</span>
+              <span style="background: var(--ink-y)"></span><span><b>Yellow</b> · highlighter, warning</span>
+              <span style="background: var(--ink-ok)"></span><span><b>Green</b> · done, valid</span>
+              <span style="background: var(--ink-spot)"></span><span><b>Spot</b> · the one main action</span>
+            </div>
+            <div class="ink-stack" style="--ink-gap: 8px">
+              <p class="ink-text">Everything: figures, names, the words you read.</p>
+              <p class="ink-text ink-text-2">Secondary: labels beside values, counts, notes.</p>
+              <p class="ink-text ink-text-3">Nothing to see: $0.00, a dash.</p>
+              <p class="ink-text ink-num">Tabular figures: 1,204.50 · 88.00</p>
+              <p class="ink-text ink-mono">Mono: A-1042 · codes a machine prints</p>
+            </div>
+            <div class="ink-frame ink-card">
+              <p class="ink-label-text" style="margin: 0 0 4px">A registered frame</p>
+              <p class="ink-text ink-text-sm ink-text-2">Containers: a soft hairline and a plus mark at each corner. No shadow.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Buttons -->
+        <section class="ref-section" aria-labelledby="b">
+          <h2 class="ink-h3 ink-section-title" id="b">Buttons</h2>
+          <p class="ref-note">
+            One main (spot) button per screen, solid black. Under the pointer only the frame turns cyan; pressed or
+            focused from the keyboard, a button is pressed into the sheet. Cancel is magenta.
+          </p>
+          <div class="ink-group">
+            <button class="ink-button">Save order</button>
+            <button class="ink-button" data-variant="black">Edit</button>
+            <button class="ink-button ink-cancel">Cancel</button>
+            <button class="ink-button" data-variant="subtle">Remove</button>
+            <button class="ink-button" disabled>Disabled</button>
+            <button class="ink-button" data-variant="black" aria-busy="true" aria-label="Saving">
+              Saving
+              <span class="ink-loader" aria-hidden="true"><span class="ink-loader-dot"></span><span class="ink-loader-dot"></span><span class="ink-loader-dot"></span></span>
+            </button>
+          </div>
+          <div class="ink-group">
+            <button class="ink-button" data-size="sm" data-variant="black">Small, 44px</button>
+            <button class="ink-button" data-size="lg">Large, 56px</button>
+            <button class="ink-button ink-tone-m" data-variant="light">Void invoice</button>
+            <button class="ink-button ink-tone-ok">Mark shipped</button>
+            <button class="ink-icon-button" data-variant="black" aria-label="Print" data-tooltip="Print">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></svg>
+            </button>
+            <span class="ink-button-group">
+              <button class="ink-button" data-variant="black" data-size="sm">Day</button>
+              <button class="ink-button" data-variant="black" data-size="sm">Week</button>
+            </span>
+            <button class="ink-toggle" aria-pressed="true">Show voided</button>
+            <button class="ink-close" aria-label="Close">×</button>
+          </div>
+        </section>
+
+        <!-- Fields -->
+        <section class="ref-section" aria-labelledby="i">
+          <h2 class="ink-h3 ink-section-title" id="i">Fields</h2>
+          <p class="ref-note">Focus one: its frame turns blue and a square marks each corner. In a state they take its ink, with a marker.</p>
+          <div class="ref-grid">
+            <div class="ink-field">
+              <label class="ink-label" for="f1">Customer <span class="ink-required">*</span></label>
+              <p class="ink-description" id="f1-d">As on the invoice.</p>
+              <div class="ink-input-wrap"><input class="ink-input" id="f1" aria-describedby="f1-d" placeholder="Company name" /></div>
+            </div>
+            <div class="ink-field">
+              <label class="ink-label" for="f2">PO number</label>
+              <div class="ink-input-wrap"><input class="ink-input" id="f2" value="44-" aria-invalid="true" aria-describedby="f2-e" /></div>
+              <p class="ink-error" id="f2-e">Error: A PO number has 6 digits.</p>
+            </div>
+            <div class="ink-field ink-state-warning">
+              <label class="ink-label" for="f3">Due date</label>
+              <div class="ink-input-wrap"><input class="ink-input" id="f3" value="12/24/2026" aria-describedby="f3-h" /></div>
+              <p class="ink-hint" id="f3-h">Warning: The shop is closed that day.</p>
+            </div>
+            <div class="ink-field ink-state-valid">
+              <label class="ink-label" for="f4">Email</label>
+              <div class="ink-input-wrap"><input class="ink-input" id="f4" type="email" value="orders@example.com" aria-describedby="f4-h" /></div>
+              <p class="ink-hint" id="f4-h">Checked: it receives mail.</p>
+            </div>
+            <div class="ink-field">
+              <label class="ink-label" for="f5">Amount</label>
+              <div class="ink-input-wrap">
+                <span class="ink-input-section" data-position="left">$</span>
+                <input class="ink-input ink-num" id="f5" inputmode="decimal" value="1,204.50" />
+              </div>
+            </div>
+            <div class="ink-field">
+              <label class="ink-label" for="f6">Terms</label>
+              <div class="ink-input-wrap">
+                <select class="ink-input" id="f6"><option>Net 30</option><option>Net 15</option><option>Due on receipt</option></select>
+              </div>
+            </div>
+            <div class="ink-field">
+              <label class="ink-label" for="f7">Notes</label>
+              <div class="ink-input-wrap"><textarea class="ink-input" id="f7" rows="1">Deliver to the back door.</textarea></div>
+            </div>
+            <div class="ink-field">
+              <label class="ink-label" for="f8">Order no.</label>
+              <div class="ink-input-wrap"><input class="ink-input" id="f8" value="A-1042" readonly /></div>
+            </div>
+            <div class="ink-field">
+              <label class="ink-label" for="f9">Disabled</label>
+              <div class="ink-input-wrap"><input class="ink-input" id="f9" value="Locked" disabled /></div>
+            </div>
+            <div class="ink-field">
+              <label class="ink-label" id="cb-label" for="cb">Joined list</label>
+              <div class="ink-combobox" data-combobox>
+                <div class="ink-input-wrap">
+                  <input class="ink-input" id="cb" role="combobox" aria-expanded="false" aria-controls="cb-list" aria-autocomplete="list" placeholder="Type a customer" autocomplete="off" />
+                </div>
+                <div class="ink-listbox" id="cb-list" role="listbox" aria-labelledby="cb-label" hidden>
+                  <div class="ink-listbox-scroll">
+                    <div class="ink-option" role="option">Acme Printing</div>
+                    <div class="ink-option" role="option">Bayside Signs</div>
+                    <div class="ink-option" role="option">Cedar Bindery</div>
+                    <div class="ink-option" role="option" aria-disabled="true">Delta Press (closed)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ink-field">
+              <span class="ink-label">Pills</span>
+              <div class="ink-group" style="--ink-gap: 6px">
+                <span class="ink-pill">Banner <button class="ink-pill-remove" aria-label="Remove Banner">×</button></span>
+                <span class="ink-pill">Vinyl <button class="ink-pill-remove" aria-label="Remove Vinyl">×</button></span>
+              </div>
+            </div>
+          </div>
+          <fieldset class="ink-fieldset ink-frame">
+            <legend>Ship to</legend>
+            <div class="ref-grid">
+              <div class="ink-field"><label class="ink-label" for="s1">Street</label><div class="ink-input-wrap"><input class="ink-input" id="s1" /></div></div>
+              <div class="ink-field"><label class="ink-label" for="s2">City</label><div class="ink-input-wrap"><input class="ink-input" id="s2" /></div></div>
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- Choices -->
+        <section class="ref-section" aria-labelledby="c">
+          <h2 class="ink-h3 ink-section-title" id="c">Choices</h2>
+          <div class="ref-grid">
+            <div class="ink-stack" style="--ink-gap: 12px">
+              <label class="ink-check"><input type="checkbox" checked /><span class="ink-check-box" aria-hidden="true"></span> Tax exempt</label>
+              <label class="ink-check"><input type="checkbox" /><span class="ink-check-box" aria-hidden="true"></span> Rush order</label>
+              <label class="ink-check"><input type="checkbox" id="indet" /><span class="ink-check-box" aria-hidden="true"></span> Some jobs</label>
+              <label class="ink-check"><input type="checkbox" disabled /><span class="ink-check-box" aria-hidden="true"></span> Disabled</label>
+            </div>
+            <div class="ink-stack" style="--ink-gap: 12px" role="radiogroup" aria-label="Delivery">
+              <label class="ink-check"><input type="radio" name="d" checked /><span class="ink-check-box" aria-hidden="true"></span> Pick up</label>
+              <label class="ink-check"><input type="radio" name="d" /><span class="ink-check-box" aria-hidden="true"></span> Deliver</label>
+              <label class="ink-check"><input type="radio" name="d" /><span class="ink-check-box" aria-hidden="true"></span> Ship</label>
+            </div>
+            <div class="ink-stack" style="--ink-gap: 12px">
+              <label class="ink-switch"><input type="checkbox" role="switch" checked /><span class="ink-switch-track" aria-hidden="true"></span> Email invoices</label>
+              <label class="ink-switch"><input type="checkbox" role="switch" /><span class="ink-switch-track" aria-hidden="true"></span> Text reminders</label>
+            </div>
+            <label class="ink-choice-card">
+              <span class="ink-check"><input type="radio" name="plan" checked /><span class="ink-check-box" aria-hidden="true"></span></span>
+              <span><b>Proof first</b><span class="ink-check-description">We send a proof and wait for a yes before printing.</span></span>
+            </label>
+          </div>
+          <div class="ink-group">
+            <label class="ink-chip"><input type="checkbox" checked /><span>Late only</span></label>
+            <label class="ink-chip"><input type="checkbox" /><span>Mine</span></label>
+            <div class="ink-segmented" role="radiogroup" aria-label="View">
+              <label><input type="radio" name="v" checked /><span>List</span></label>
+              <label><input type="radio" name="v" /><span>Board</span></label>
+              <label><input type="radio" name="v" /><span>Calendar</span></label>
+            </div>
+          </div>
+          <div class="ink-field" style="max-width: 360px">
+            <label class="ink-label" for="sl">Ink coverage: <span id="sl-v">40</span>%</label>
+            <input class="ink-slider" id="sl" type="range" min="0" max="100" value="40" style="--fill: 40%" />
+          </div>
+        </section>
+
+        <!-- Navigation -->
+        <section class="ref-section" aria-labelledby="n">
+          <h2 class="ink-h3 ink-section-title" id="n">Navigation</h2>
+          <nav class="ink-topnav" aria-label="Main"><a href="#n" aria-current="page">Orders</a><a href="#n">Customers</a><a href="#n">Job board</a></nav>
+          <nav class="ink-breadcrumbs" aria-label="Breadcrumb"><a class="ink-link" href="#n">Customers</a><a class="ink-link" href="#n">Acme Printing</a><span>A-1042</span></nav>
+          <p class="ink-text">A <a class="ink-link" href="#n">link in a sentence</a> reads as text first.</p>
+          <div>
+            <div class="ink-tabs" role="tablist" data-tabs>
+              <button role="tab" aria-selected="true" aria-controls="t1" id="tb1">Jobs</button>
+              <button role="tab" aria-selected="false" aria-controls="t2" id="tb2" tabindex="-1">Payments</button>
+              <button role="tab" aria-selected="false" disabled>History</button>
+            </div>
+            <div class="ink-tab-panel" role="tabpanel" id="t1" aria-labelledby="tb1">Three jobs on this order.</div>
+            <div class="ink-tab-panel" role="tabpanel" id="t2" aria-labelledby="tb2" hidden>One payment, $400.00.</div>
+          </div>
+          <div class="ink-tabs" data-variant="pills" role="tablist" aria-label="Pills">
+            <button role="tab" aria-selected="true">Open</button><button role="tab" aria-selected="false">All</button>
+          </div>
+          <div class="ref-grid">
+            <nav aria-label="Settings">
+              <a class="ink-navlink" href="#n" aria-current="page">Company</a>
+              <a class="ink-navlink" href="#n">Users</a>
+              <a class="ink-navlink" href="#n">Sales reps</a>
+            </nav>
+            <div class="ink-stack" style="--ink-gap: 8px">
+              <nav class="ink-pagination" aria-label="Pages">
+                <button disabled aria-label="Previous page">‹</button>
+                <button>1</button><button aria-current="page">2</button><button>3</button><span>…</span><button>9</button>
+                <button aria-label="Next page">›</button>
+              </nav>
+              <p class="ink-text ink-text-sm ink-text-2">Showing 26–50 of 214</p>
+            </div>
+          </div>
+          <ol class="ink-steps">
+            <li data-state="done"><span class="ink-step-icon"></span><span class="ink-step-label">Details</span></li>
+            <li data-state="current"><span class="ink-step-icon"></span><span class="ink-step-label">Jobs</span></li>
+            <li><span class="ink-step-icon"></span><span class="ink-step-label">Review</span></li>
+          </ol>
+        </section>
+
+        <!-- Feedback -->
+        <section class="ref-section" aria-labelledby="fb">
+          <h2 class="ink-h3 ink-section-title" id="fb">Feedback</h2>
+          <div class="ref-grid">
+            <div class="ink-alert ink-tone-m" role="alert"><p class="ink-alert-title">Error: Couldn't save</p><div class="ink-alert-message">The server didn't answer. Your changes are still here; try again.</div></div>
+            <div class="ink-alert ink-tone-y"><p class="ink-alert-title">Warning: Over credit limit</p><div class="ink-alert-message">This order takes Acme past $5,000.</div></div>
+            <div class="ink-alert ink-tone-c"><p class="ink-alert-title">Information</p><div class="ink-alert-message">Prices changed on 12/01.</div></div>
+            <div class="ink-alert ink-tone-ok"><p class="ink-alert-title">Done</p><div class="ink-alert-message">Invoice sent to QuickBooks.</div></div>
+          </div>
+          <div class="ink-group" style="--ink-gap: 32px">
+            <span class="ink-loader" style="--loader-size: 36px" role="status" aria-label="Loading"><span class="ink-loader-dot"></span><span class="ink-loader-dot"></span><span class="ink-loader-dot"></span></span>
+            <div style="flex: 1; min-width: 200px">
+              <div class="ink-progress" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-label="Printed"><div class="ink-progress-section" style="width: 60%"></div></div>
+            </div>
+            <div class="ink-stack" style="--ink-gap: 8px; flex: 1; min-width: 200px">
+              <span class="ink-skeleton" style="width: 70%"></span><span class="ink-skeleton" style="width: 45%"></span>
+            </div>
+            <button class="ink-button" data-variant="black" data-toast>Show a message</button>
+          </div>
+          <div class="ink-frame ink-empty">
+            <div class="ink-empty-body"><p class="ink-empty-title">No orders match</p><p class="ink-empty-description">Clear a filter, or search by order number.</p></div>
+          </div>
+        </section>
+
+        <!-- Floating -->
+        <section class="ref-section" aria-labelledby="o">
+          <h2 class="ink-h3 ink-section-title" id="o">Menus, dialogs and panels</h2>
+          <div class="ink-group">
+            <details class="ink-menu">
+              <summary class="ink-button" data-variant="black">Actions</summary>
+              <div class="ink-menu-dropdown" role="menu">
+                <div class="ink-menu-label">Order</div>
+                <button class="ink-menu-item" role="menuitem">Duplicate <kbd>D</kbd></button>
+                <button class="ink-menu-item" role="menuitem">Print</button>
+                <hr class="ink-menu-divider" />
+                <button class="ink-menu-item ink-tone-m" role="menuitem">Delete</button>
+              </div>
+            </details>
+            <button class="ink-button" data-variant="black" data-open="dlg">Open a dialog</button>
+            <button class="ink-button" data-variant="light" data-open="drw">Open a side panel</button>
+            <span class="ink-text">Hover for a tooltip: <button class="ink-button" data-variant="subtle" data-tooltip="Ctrl+P">Print</button></span>
+          </div>
+          <dialog class="ink-dialog" id="dlg" aria-labelledby="dlg-t">
+            <header class="ink-dialog-header">
+              <h2 class="ink-dialog-title" id="dlg-t">Remove payment?</h2>
+              <button class="ink-close" aria-label="Close" data-close>×</button>
+            </header>
+            <p class="ink-text">The $400.00 payment comes off order A-1042, and its balance goes back to $804.50.</p>
+            <div class="ink-dialog-actions">
+              <button class="ink-button" data-close>Remove payment</button>
+              <button class="ink-button ink-cancel" data-close>Cancel</button>
+            </div>
+          </dialog>
+          <dialog class="ink-drawer" id="drw" aria-labelledby="drw-t">
+            <header class="ink-dialog-header">
+              <h2 class="ink-dialog-title" id="drw-t">Order A-1042</h2>
+              <button class="ink-close" aria-label="Close" data-close>×</button>
+            </header>
+            <dl class="ink-facts">
+              <div><dt>Customer</dt><dd>Acme Printing</dd></div>
+              <div><dt>Due</dt><dd>12/15/2026</dd></div>
+              <div><dt>PO</dt><dd>447102</dd></div>
+            </dl>
+          </dialog>
+        </section>
+
+        <!-- Data display -->
+        <section class="ref-section" aria-labelledby="d">
+          <h2 class="ink-h3 ink-section-title" id="d">Data display</h2>
+          <div class="ink-group">
+            <span class="ink-badge ink-status" data-status="quote">Quote</span>
+            <span class="ink-badge ink-status" data-status="open">Open</span>
+            <span class="ink-badge ink-status" data-status="shipped">Shipped</span>
+            <span class="ink-badge ink-status" data-status="invoiced">Invoiced</span>
+            <span class="ink-badge ink-status" data-status="late">Late, due 12/01</span>
+          </div>
+          <div class="ink-group">
+            <span class="ink-badge">Wholesale</span>
+            <span class="ink-badge" data-variant="filled">Tax exempt</span>
+            <span class="ink-badge" data-variant="light">Net 30</span>
+            <span class="ink-badge ink-tone-c" data-variant="filled">New</span>
+            <span class="ink-badge ink-tone-m" data-variant="light">On hold</span>
+            <span class="ink-badge ink-tone-ok" data-variant="dot">Paid</span>
+            <span class="ink-avatar">WK</span>
+            <span class="ink-theme-icon ink-tone-y" data-variant="filled">!</span>
+            <span class="ink-indicator">3</span>
+            <span class="ink-text">Press <kbd>Ctrl</kbd> <kbd>K</kbd></span>
+          </div>
+          <div class="ref-grid">
+            <article class="ink-frame ink-card">
+              <h3 class="ink-h4">Acme Printing</h3>
+              <p class="ink-text ink-text-2 ink-text-sm">Wholesale · since 2011</p>
+              <div class="ink-card-section" style="margin-top: 16px"><dl class="ink-facts"><div><dt>Outstanding</dt><dd><b>$804.50</b></dd></div><div><dt>Last order</dt><dd>11/28/2026</dd></div></dl></div>
+            </article>
+            <div>
+              <details class="ink-accordion" open><summary>Notes</summary><div>Call before delivering.</div></details>
+              <details class="ink-accordion"><summary>Billing contacts</summary><div>Accounts payable, ap@example.com.</div></details>
+            </div>
+            <ol class="ink-timeline">
+              <li data-state="done"><p class="ink-timeline-title">Quoted</p><p class="ink-text ink-text-sm ink-text-2">11/20</p></li>
+              <li data-state="done"><p class="ink-timeline-title">Approved</p><p class="ink-text ink-text-sm ink-text-2">11/22</p></li>
+              <li><p class="ink-timeline-title">Shipped</p><p class="ink-text ink-text-sm ink-text-2">To come</p></li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Type and tables -->
+        <section class="ref-section" aria-labelledby="t" style="border-bottom: 0">
+          <h2 class="ink-h3 ink-section-title" id="t">Type and tables</h2>
+          <div class="ref-grid">
+            <div class="ink-stack" style="--ink-gap: 12px">
+              <p class="ink-h1">Page title</p>
+              <p class="ink-h2">Panel title</p>
+              <p class="ink-h3">Section title</p>
+              <p class="ink-h4">Sub-section</p>
+            </div>
+            <div class="ink-stack" style="--ink-gap: 12px">
+              <p class="ink-text">Search matched <mark>Acme</mark>. Code: <code>A-1042</code>.</p>
+              <blockquote class="ink-blockquote">Proofs by noon, plates by two.<cite>Shop floor</cite></blockquote>
+              <ul class="ink-list"><li>Banner, 3 × 8 ft</li><li>Vinyl lettering</li></ul>
+            </div>
+          </div>
+          <div class="ink-table-scroll">
+            <table class="ink-table ink-rows-clickable">
+              <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="ink-num">Total</th><th class="ink-num">Balance</th></tr></thead>
+              <tbody>
+                <tr tabindex="0"><td><a class="ink-row-link" href="#t">A-1042</a></td><td>Acme Printing</td><td><span class="ink-badge ink-status" data-status="open">Open</span></td><td class="ink-num">$1,204.50</td><td class="ink-num"><b>$804.50</b></td></tr>
+                <tr tabindex="0" aria-selected="true"><td><a class="ink-row-link" href="#t">A-1041</a></td><td>Bayside Signs</td><td><span class="ink-badge ink-status" data-status="invoiced">Invoiced</span></td><td class="ink-num">$310.00</td><td class="ink-num ink-text-3">$0.00</td></tr>
+                <tr tabindex="0"><td><a class="ink-row-link" href="#t">A-1040</a></td><td>Cedar Bindery</td><td><span class="ink-badge ink-status" data-status="late">Late, due 12/01</span></td><td class="ink-num">$88.00</td><td class="ink-num">$20.00 credit</td></tr>
+              </tbody>
+              <caption>Showing 3 of 214</caption>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="ink-notifications" aria-live="polite"></div>
+
+    <script>
+      // The only behaviour Ink UI needs from a page. Timings come from the CSS (motion.ts names).
+      document.getElementById('indet').indeterminate = true;
+
+      // Slider: keep the blue fill in step with the value.
+      const slider = document.getElementById('sl');
+      slider.addEventListener('input', () => {
+        slider.style.setProperty('--fill', `${slider.value}%`);
+        document.getElementById('sl-v').textContent = slider.value;
+      });
+
+      // Dialogs and the side panel: <dialog>.showModal(); anything with data-close closes it.
+      document.querySelectorAll('[data-open]').forEach((b) =>
+        b.addEventListener('click', () => document.getElementById(b.dataset.open).showModal()),
+      );
+      document.querySelectorAll('dialog [data-close]').forEach((b) =>
+        b.addEventListener('click', () => b.closest('dialog').close()),
+      );
+
+      // A menu closes when you pick from it or click away.
+      document.querySelectorAll('.ink-menu').forEach((menu) => {
+        menu.querySelectorAll('.ink-menu-item').forEach((i) => i.addEventListener('click', () => (menu.open = false)));
+        document.addEventListener('click', (e) => {
+          if (!menu.contains(e.target)) menu.open = false;
+        });
+      });
+
+      // Tabs.
+      document.querySelectorAll('[data-tabs]').forEach((list) => {
+        list.querySelectorAll('[role="tab"]').forEach((tab) =>
+          tab.addEventListener('click', () => {
+            list.querySelectorAll('[role="tab"]').forEach((t) => {
+              const on = t === tab;
+              t.setAttribute('aria-selected', String(on));
+              t.tabIndex = on ? 0 : -1;
+              const panel = t.getAttribute('aria-controls');
+              if (panel) document.getElementById(panel).hidden = !on;
+            });
+          }),
+        );
+      });
+
+      // Joined list: open on focus or typing, filter, arrow keys, Enter to pick, Escape to close.
+      document.querySelectorAll('[data-combobox]').forEach((box) => {
+        const input = box.querySelector('[role="combobox"]');
+        const list = box.querySelector('[role="listbox"]');
+        const options = [...list.querySelectorAll('[role="option"]')];
+        let active = -1;
+        const shown = () => options.filter((o) => !o.hidden && o.getAttribute('aria-disabled') !== 'true');
+        const open = (on) => {
+          list.hidden = !on;
+          input.setAttribute('aria-expanded', String(on));
+          if (!on) setActive(-1);
+        };
+        const setActive = (i) => {
+          options.forEach((o) => delete o.dataset.active);
+          active = i;
+          const o = shown()[i];
+          if (o) {
+            o.dataset.active = '';
+            o.scrollIntoView({ block: 'nearest' });
+          }
+        };
+        const pick = (o) => {
+          input.value = o.textContent;
+          options.forEach((x) => x.setAttribute('aria-selected', String(x === o)));
+          open(false);
+        };
+        input.addEventListener('focus', () => open(true));
+        input.addEventListener('input', () => {
+          const q = input.value.toLowerCase();
+          options.forEach((o) => (o.hidden = !o.textContent.toLowerCase().includes(q)));
+          open(true);
+          setActive(-1);
+        });
+        input.addEventListener('keydown', (e) => {
+          const n = shown().length;
+          if (e.key === 'ArrowDown') (open(true), setActive((active + 1) % n), e.preventDefault());
+          else if (e.key === 'ArrowUp') (open(true), setActive((active - 1 + n) % n), e.preventDefault());
+          else if (e.key === 'Enter' && shown()[active]) (pick(shown()[active]), e.preventDefault());
+          else if (e.key === 'Escape') open(false);
+        });
+        input.addEventListener('blur', () => setTimeout(() => open(false), 0));
+        options.forEach((o) =>
+          o.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            if (o.getAttribute('aria-disabled') !== 'true') pick(o);
+          }),
+        );
+      });
+
+      // A message: fed in, gone after a while or when closed.
+      document.querySelector('[data-toast]').addEventListener('click', () => {
+        const n = document.createElement('div');
+        n.className = 'ink-notification ink-tone-ok';
+        n.setAttribute('role', 'status');
+        n.innerHTML =
+          '<p class="ink-notification-title">Saved</p><p class="ink-notification-description">Order A-1042 is up to date.</p>' +
+          '<button class="ink-close" aria-label="Close message">×</button>';
+        n.querySelector('.ink-close').addEventListener('click', () => n.remove());
+        document.querySelector('.ink-notifications').append(n);
+        setTimeout(() => n.remove(), 5000);
+      });
+    </script>
+  </body>
+</html>

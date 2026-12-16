@@ -1,0 +1,2221 @@
+/* ======================================================================================
+   Ink UI components without a framework: plain HTML and CSS
+   ======================================================================================
+   The same look as ink.css's Mantine rules, written for ordinary elements with ink-* classes, so
+   Ink UI works in any project: plain HTML, a server-rendered template, Vue, Svelte, or React
+   without Mantine. reference.html shows every part with its markup.
+
+   Load after the tokens (ink.css's "Tokens" and "Base" sections, which this file reads) and,
+   without Mantine, standalone.css:
+     standalone.css, fonts.css, uims-patterns.css, paper-tokens.css, motion-vars.css, ink.css,
+     ink-components.css            (or plain.css, which imports them in that order)
+   and put class="ink-ui" data-ink-palette="process" on <body>.
+
+   This layer restates ink.css rather than sharing its rules. When ink.css changes, change the
+   matching part here too (each section names the ink.css section it follows). Classes that
+   ink.css already defines for any element are used as they are: ink-frame, ink-sheet,
+   ink-loader, ink-tone-*, ink-state-warning / ink-state-valid, ink-mono.
+
+   Conventions:
+   - State comes from the element itself where HTML has it (:checked, :disabled, [open],
+     aria-invalid, aria-selected, aria-current, aria-expanded), and from data-* otherwise.
+   - Every timing is a motion.ts name, as a variable (--ink-*, --paper-*); no numbers here.
+   - Square corners, 1px frames, shadows only on things that float. */
+
+/* ======================================================================================
+   Layout and type
+   ====================================================================================== */
+.ink-container {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+@media (min-width: 48em) {
+  .ink-container {
+    padding-inline: 32px;
+  }
+}
+/* A screen's content sits on a white sheet (ink.css: .ink-sheet); give it room inside. */
+.ink-ui .ink-sheet.ink-pad {
+  padding: 32px;
+}
+/* --ink-gap (set inline) changes one stack's or group's gap. Each sets its own default, so a gap never
+   passes on to the stacks and groups inside. */
+.ink-stack {
+  --ink-gap: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ink-gap);
+}
+.ink-group {
+  --ink-gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ink-gap);
+}
+
+/* Headings: one condensed page title, then plain Archivo at fixed sizes. */
+.ink-h1,
+.ink-h2,
+.ink-h3,
+.ink-h4 {
+  margin: 0;
+  color: var(--ink-k);
+  text-wrap: balance;
+}
+.ink-h1 {
+  font-family: 'Archivo Condensed', Archivo, system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.012em;
+}
+.ink-h2 {
+  font-weight: 650;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.ink-h3 {
+  font-weight: 650;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+/* A section title: a black rule under it, never above. */
+.ink-h3.ink-section-title {
+  padding-bottom: 8px;
+  border-bottom: var(--ink-rule);
+}
+.ink-h4 {
+  font-weight: 650;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.ink-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-text);
+}
+.ink-text-sm {
+  font-size: 14px;
+}
+.ink-text-2 {
+  color: var(--ink-text-2);
+}
+.ink-text-3 {
+  color: var(--ink-text-3);
+}
+.ink-num {
+  font-variant-numeric: tabular-nums;
+}
+.ink-label-text {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ink-ui .ink-mono {
+  font-family: var(--ink-mono);
+}
+
+/* ======================================================================================
+   Buttons (ink.css: "Buttons")
+   ======================================================================================
+   <button class="ink-button">Save</button>                       the one main action (the spot, black)
+   <button class="ink-button" data-variant="black">Edit</button>  solid black
+   <button class="ink-button" data-variant="light">Add</button>   secondary: solid black too, unless toned
+   <button class="ink-button" data-variant="subtle">Remove</button> row and tertiary actions
+   <button class="ink-button ink-cancel">Cancel</button>          a way out: framed in magenta
+   data-size="sm" (44px, smaller type) | "lg" (56px, a page's submit); default 44px. A tone class
+   (ink-tone-c / -m / -y / -ok) prints a filled or light button on a tint of that ink.
+   House rule: the fill and words never change under the pointer; the frame turns the touch blue
+   (--ink-c-ui). A click or keyboard focus presses the button into the sheet: the raised shadow
+   and sheen give way to an inset shadow and it drops 1px, at --paper-move. */
+.ink-button,
+.ink-icon-button {
+  --ink-button-bg: var(--ink-spot);
+  --ink-button-ink: var(--ink-paper);
+  --ink-button-frame: var(--ink-spot);
+  --paper-button-shadow: var(--paper-shine), var(--paper-slip-shadow), var(--paper-press-off);
+  --paper-sheen-opacity: 1;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 24px;
+  margin: 0;
+  border: var(--ink-hair) solid var(--ink-button-frame);
+  border-radius: 0;
+  background: var(--ink-button-bg);
+  color: var(--ink-button-ink);
+  box-shadow: var(--paper-button-shadow);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--paper-move) ease-out,
+    box-shadow var(--paper-move) ease-out,
+    transform var(--paper-move) ease-out,
+    opacity var(--paper-move) ease-out,
+    border-color var(--ink-fast) var(--ink-ease-out);
+}
+/* The sheen: above the button's colour, below its label. */
+.ink-button::after,
+.ink-icon-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--paper-sheen);
+  opacity: var(--paper-sheen-opacity);
+  pointer-events: none;
+  transition: opacity var(--paper-move) ease-out;
+}
+.ink-ui :is(.ink-button, .ink-icon-button):focus-visible {
+  outline: var(--ink-focus);
+  outline-offset: 3px;
+}
+/* Pressed, or focused from the keyboard: pressed into the sheet. */
+:is(.ink-button, .ink-icon-button):where(
+    :not(:disabled, [aria-disabled='true'], [aria-busy='true'], [data-variant='subtle'])
+  ):is(:active, :focus-visible) {
+  --paper-button-shadow: var(--paper-shine-off), var(--paper-slip-off), var(--paper-press-shadow);
+  --paper-sheen-opacity: 0;
+  transform: translateY(1px);
+}
+.ink-button[data-size='sm'] {
+  height: 44px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+.ink-button[data-size='lg'] {
+  height: 56px;
+  padding-inline: 32px;
+  font-size: 18px;
+}
+.ink-button[data-full-width] {
+  display: flex;
+  width: 100%;
+}
+.ink-button > svg,
+.ink-icon-button > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+/* Solid black, paper label. */
+:is(.ink-button, .ink-icon-button)[data-variant='black'] {
+  --ink-button-bg: var(--ink-k);
+  --ink-button-ink: var(--ink-paper);
+  --ink-button-frame: var(--ink-k);
+}
+/* Light, with no tone: solid black like the rest (buttons are solid by default). With a tone it
+   prints on that ink's 100 tint, below. */
+:is(.ink-button, .ink-icon-button)[data-variant='light'] {
+  --ink-button-bg: var(--ink-k);
+  --ink-button-ink: var(--ink-paper);
+  --ink-button-frame: var(--ink-k);
+}
+/* A coloured button prints on a tint of its ink, worded and framed in its shade: filled on the
+   300 tint, light on the 100. */
+:is(.ink-button, .ink-icon-button):is(.ink-tone-c, .ink-tone-m, .ink-tone-y, .ink-tone-ok):not([data-variant]),
+:is(.ink-button, .ink-icon-button):is(.ink-tone-c, .ink-tone-m, .ink-tone-y, .ink-tone-ok)[data-variant='filled'] {
+  --ink-button-bg: color-mix(in srgb, var(--ink-tone) 60%, var(--ink-paper));
+  --ink-button-ink: var(--ink-tone-text);
+  --ink-button-frame: var(--ink-tone-text);
+}
+:is(.ink-button, .ink-icon-button):is(.ink-tone-c, .ink-tone-m, .ink-tone-y, .ink-tone-ok)[data-variant='light'] {
+  --ink-button-bg: var(--ink-tone-tint);
+  --ink-button-ink: var(--ink-tone-text);
+  --ink-button-frame: var(--ink-tone-tint);
+}
+/* Subtle: a bare label, a button's padding, no underline. Under the pointer it takes the blue
+   frame like every other button. */
+:is(.ink-button, .ink-icon-button)[data-variant='subtle'] {
+  --ink-button-bg: transparent;
+  --ink-button-ink: var(--ink-k);
+  --ink-button-frame: transparent;
+  --paper-button-shadow: var(--paper-shine-off), var(--paper-slip-off), var(--paper-press-off);
+  --paper-sheen-opacity: 0;
+}
+/* Cancel: always magenta. Framed on paper beside the action it backs out of; filled
+   (data-variant="filled") where cancelling is itself the main thing to do. */
+.ink-button.ink-cancel {
+  --ink-button-bg: var(--ink-paper);
+  --ink-button-ink: var(--ink-m-text);
+  --ink-button-frame: var(--ink-m-text);
+  --paper-button-shadow: var(--paper-shine-off), var(--paper-slip-off), var(--paper-press-off);
+  --paper-sheen-opacity: 0;
+}
+.ink-button.ink-cancel[data-variant='filled'] {
+  --ink-button-bg: var(--ink-m-300);
+  --ink-button-ink: var(--ink-m-900);
+  --ink-button-frame: var(--ink-m-900);
+  --paper-button-shadow: var(--paper-shine), var(--paper-slip-shadow), var(--paper-press-off);
+  --paper-sheen-opacity: 1;
+}
+/* Under the pointer: the touch-blue frame, on every button that can be pressed. */
+@media (hover: hover) {
+  :is(.ink-button, .ink-icon-button, .ink-toggle, .ink-close):not(:disabled, [aria-disabled='true'], [aria-busy='true']):hover {
+    border-color: var(--ink-c-ui);
+  }
+}
+/* Disabled: a flat 5% black, a light frame, light text. Nothing changes under the pointer. */
+:is(.ink-button, .ink-icon-button):is(:disabled, [aria-disabled='true']) {
+  --ink-button-bg: var(--ink-k-5);
+  --ink-button-ink: var(--ink-text-3);
+  --ink-button-frame: var(--ink-k-30);
+  --paper-button-shadow: var(--paper-shine-off), var(--paper-slip-off), var(--paper-press-off);
+  --paper-sheen-opacity: 0;
+  cursor: not-allowed;
+  transform: none;
+}
+:is(.ink-button, .ink-icon-button)[data-variant='subtle']:is(:disabled, [aria-disabled='true']) {
+  --ink-button-bg: transparent;
+  --ink-button-frame: transparent;
+}
+/* Busy (aria-busy="true", with an .ink-loader inside): keeps its fill; the dots print in the
+   button's own text colour over the hidden label. */
+:is(.ink-button, .ink-icon-button)[aria-busy='true'] {
+  cursor: progress;
+  color: transparent;
+}
+:is(.ink-button, .ink-icon-button)[aria-busy='true'] .ink-loader {
+  --loader-size: 20px;
+  --dot: var(--ink-button-ink);
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  justify-content: center;
+  animation: none;
+}
+/* An icon-only button: square, at the button heights. Always with aria-label and a tooltip. */
+.ink-icon-button {
+  width: 44px;
+  padding: 0;
+}
+.ink-icon-button[data-size='sm'] {
+  width: 44px;
+  height: 44px;
+}
+.ink-icon-button[data-size='lg'] {
+  width: 56px;
+  height: 56px;
+}
+/* A group: frames share their edges. */
+.ink-button-group {
+  display: inline-flex;
+}
+.ink-button-group > * + * {
+  margin-inline-start: calc(var(--ink-hair) * -1);
+}
+.ink-button-group > :is(:hover, :focus-visible) {
+  position: relative;
+  z-index: 1;
+}
+/* Close: a bare cross; under the pointer a blue frame. Put an svg X (or ×) inside. */
+.ink-close {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: var(--ink-hair) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-k);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-close > svg {
+  width: 70%;
+  height: 70%;
+}
+/* Toggle (a button that stays on): aria-pressed="true" prints it solid black. */
+.ink-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    opacity var(--paper-snap) ease-out,
+    color var(--paper-snap) ease-out,
+    border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-toggle[aria-pressed='true'] {
+  background: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-toggle:active:not(:disabled) {
+  opacity: 0.65;
+}
+
+/* ======================================================================================
+   Fields (ink.css: "Inputs: text frames")
+   ======================================================================================
+   <div class="ink-field">                      add ink-state-warning or ink-state-valid for those
+     <label class="ink-label" for="po">PO number</label>
+     <p class="ink-description" id="po-help">Optional.</p>
+     <div class="ink-input-wrap">
+       <input class="ink-input" id="po" aria-describedby="po-help">
+     </div>
+     <p class="ink-error">Error: …</p>            with aria-invalid="true" on the input
+   </div>
+   Focused, the frame turns the touch blue and a square marks each of its four corners. In a
+   state they take the state's ink, and a marker sits on the bottom-right corner: ! error,
+   ? warning, ✓ valid. Fields never get a focus ring. */
+.ink-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ink-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-k);
+}
+.ink-required {
+  color: var(--ink-m-text);
+}
+.ink-description {
+  margin: 0 0 6px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-text-2);
+}
+.ink-error,
+.ink-hint {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.ink-error {
+  color: var(--ink-m-text);
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+.ink-state-warning .ink-hint {
+  color: var(--ink-y-text);
+}
+.ink-state-valid .ink-hint {
+  color: var(--ink-ok-text);
+}
+
+.ink-input-wrap {
+  --ink-field: var(--ink-c-ui);
+  --ink-field-line: var(--ink-k);
+  position: relative;
+}
+.ink-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+  box-shadow: none;
+  color: var(--ink-k);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.3;
+  outline: none;
+  appearance: none;
+  transition: border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-input::placeholder {
+  color: var(--ink-text-3);
+  opacity: 1;
+}
+textarea.ink-input {
+  height: auto;
+  min-height: 44px;
+  padding-block: 10px;
+  resize: vertical;
+  field-sizing: content;
+}
+/* A native select: the chevron is drawn in the field's line colour. */
+select.ink-input {
+  padding-inline-end: 44px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-field-line) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--ink-field-line) 50%);
+  background-position:
+    right 22px center,
+    right 16px center;
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+input[type='number'].ink-input,
+.ink-input.ink-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* A section inside the field (an icon, a $ prefix, a unit): put it after the input. */
+.ink-input-section {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  color: var(--ink-text-2);
+  pointer-events: none;
+}
+.ink-input-section[data-position='left'] {
+  left: 0;
+}
+.ink-input-section[data-position='right'] {
+  right: 0;
+}
+.ink-input-section :is(button, a) {
+  pointer-events: auto;
+}
+.ink-input-wrap:has(> .ink-input-section[data-position='left']) > .ink-input {
+  padding-inline-start: 44px;
+}
+.ink-input-wrap:has(> .ink-input-section[data-position='right']) > .ink-input {
+  padding-inline-end: 44px;
+}
+
+/* Under the pointer: the frame turns the touch blue (not a read-only field). A state, focus, an
+   error or disabled, below, wins over it. */
+@media (hover: hover) {
+  .ink-input-wrap:where(:hover):where(:not(:has(> input.ink-input:read-only:not([aria-haspopup])))) {
+    --ink-field-line: var(--ink-c-ui);
+  }
+  .ink-input-wrap:where(:hover) > .ink-input {
+    border-color: var(--ink-c-ui);
+  }
+}
+
+/* States: the colour of the frame, corners and marker. */
+.ink-input-wrap:is(:focus-within, :has(> .ink-input[aria-invalid='true']), :has(> .ink-input[aria-expanded='true'])),
+:is(.ink-state-warning, .ink-state-valid) .ink-input-wrap {
+  --ink-field-line: var(--ink-field);
+}
+.ink-input-wrap:has(> .ink-input[aria-invalid='true']) {
+  --ink-field: var(--ink-m);
+  --ink-field-mark: var(--ink-m-200);
+  --ink-field-mark-ink: var(--ink-m-900);
+  --ink-field-icon: '!';
+}
+.ink-state-warning .ink-input-wrap:not(:has(> .ink-input[aria-invalid='true'])) {
+  --ink-field: var(--ink-y-text);
+  --ink-field-mark: var(--ink-y);
+  --ink-field-mark-ink: var(--ink-y-900);
+  --ink-field-icon: '?';
+}
+.ink-state-valid .ink-input-wrap:not(:has(> .ink-input[aria-invalid='true'])) {
+  --ink-field: var(--ink-ok);
+  --ink-field-mark: var(--ink-ok-200);
+  --ink-field-mark-ink: var(--ink-ok-900);
+  --ink-field-icon: '\2713';
+}
+.ink-input:focus,
+.ink-input[aria-expanded='true'],
+.ink-input[aria-invalid='true'],
+:is(.ink-state-warning, .ink-state-valid) .ink-input {
+  border-color: var(--ink-field);
+  outline: none;
+}
+/* Focused (or its list open): a solid square on each of the frame's four corners. */
+.ink-input-wrap::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--paper-snap) ease-out;
+  --h: linear-gradient(var(--ink-field), var(--ink-field));
+  background:
+    var(--h) left top / 5px 5px no-repeat,
+    var(--h) right top / 5px 5px no-repeat,
+    var(--h) left bottom / 5px 5px no-repeat,
+    var(--h) right bottom / 5px 5px no-repeat;
+}
+.ink-input-wrap:is(:focus-within, :has(> .ink-input[aria-expanded='true']))::after {
+  opacity: 1;
+}
+/* The state's marker over the bottom-right corner, stamped on. The words under the field say it,
+   so the mark is hidden from assistive tech. */
+.ink-input-wrap:has(> .ink-input[aria-invalid='true'])::before,
+:is(.ink-state-warning, .ink-state-valid) .ink-input-wrap::before {
+  content: var(--ink-field-icon) / '';
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  z-index: 2;
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--ink-field-mark);
+  box-shadow: 0 0 0 var(--ink-hair) var(--ink-field);
+  color: var(--ink-field-mark-ink);
+  font: 800 10px/1 var(--ink-mono);
+  pointer-events: none;
+  animation: ink-stamp var(--paper-stamp);
+}
+/* Disabled: flat 5% black, light frame, light text. Read-only: a dashed black frame, no corners. */
+.ink-input:disabled {
+  background-color: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+.ink-input-wrap:has(> .ink-input:disabled) {
+  user-select: none;
+  cursor: not-allowed;
+}
+.ink-input-wrap:has(> .ink-input:disabled) {
+  --ink-field-line: var(--ink-k-30);
+}
+.ink-input-wrap:has(> .ink-input:read-only:not(select, :disabled, [aria-haspopup]))::after {
+  display: none;
+}
+.ink-input:read-only:not(select, :disabled, [aria-haspopup]) {
+  border-color: var(--ink-k);
+  border-style: dashed;
+}
+/* Fieldset: a soft registered frame, its legend set into the top rule in mono capitals. Add
+   ink-frame for the corner marks. */
+.ink-fieldset {
+  margin: 0;
+  padding: 16px 24px 24px;
+  border: var(--ink-rule-soft);
+  background: var(--ink-paper);
+}
+.ink-fieldset > legend {
+  padding-inline: 6px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ======================================================================================
+   Joined list (ink.css: "Combobox" and "Joined dropdowns")
+   ======================================================================================
+   A field or button that opens a list, the two joined into one frame:
+   <div class="ink-combobox">
+     <div class="ink-input-wrap"><input class="ink-input" role="combobox" aria-expanded="true"
+       aria-controls="list"></div>
+     <div class="ink-listbox" id="list" role="listbox">
+       <div class="ink-option" role="option" aria-selected="true">Acme</div> …
+     </div>                          (a long list: options inside <div class="ink-listbox-scroll">)
+   </div>
+   The list hangs from the field's bottom line (-1px), in the field's state ink, fed out of that
+   edge, with a 4px shadow along its bottom; the field's corner squares move to the pair's outer
+   corners. Opening, closing and keyboard moves are the page's job (aria-expanded, hidden,
+   data-active on the option under the keyboard). For a short fixed list, a native <select
+   class="ink-input"> is simpler. */
+/* The open list's ink: the field's state, or the touch blue. */
+.ink-combobox {
+  --ink-open: var(--ink-c-ui);
+  position: relative;
+}
+.ink-state-warning .ink-combobox {
+  --ink-open: var(--ink-y-text);
+}
+.ink-state-valid .ink-combobox {
+  --ink-open: var(--ink-ok);
+}
+.ink-combobox:has(.ink-input[aria-invalid='true']) {
+  --ink-open: var(--ink-m);
+}
+.ink-listbox {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 4px 0;
+  border: var(--ink-hair) solid var(--ink-open);
+  background: var(--ink-paper);
+  box-shadow: var(--ink-drop-shadow);
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+.ink-listbox[hidden] {
+  display: none;
+}
+/* A long list scrolls inside the frame, so the corner squares stay put. */
+.ink-listbox-scroll {
+  max-height: 272px;
+  overflow-y: auto;
+}
+/* The pair's corners: the field keeps its top two, the list carries the bottom two, and the
+   state's marker is not repeated at the seam. */
+.ink-combobox:has(> .ink-listbox:not([hidden])) > .ink-input-wrap::after {
+  background:
+    var(--h) left top / 5px 5px no-repeat,
+    var(--h) right top / 5px 5px no-repeat;
+}
+.ink-combobox:has(> .ink-listbox:not([hidden])) > .ink-input-wrap::before {
+  display: none;
+}
+.ink-listbox::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  --h: linear-gradient(var(--ink-open), var(--ink-open));
+  background:
+    var(--h) left bottom / 5px 5px no-repeat,
+    var(--h) right bottom / 5px 5px no-repeat;
+}
+.ink-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--ink-k);
+  font-size: 16px;
+  cursor: pointer;
+}
+/* The option under the pointer or the keyboard is a blue bar (touch), worded in its shade. */
+.ink-option:is(:hover, [data-active]):not([aria-disabled='true']) {
+  background: var(--ink-c-100);
+  color: var(--ink-c-900);
+}
+.ink-option[aria-selected='true'] {
+  font-weight: 700;
+}
+.ink-option[aria-disabled='true'] {
+  color: var(--ink-text-3);
+  cursor: default;
+}
+.ink-option-group {
+  padding: 8px 16px 4px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-text-2);
+}
+.ink-listbox-empty {
+  padding: 12px 16px;
+  color: var(--ink-text-2);
+}
+/* Pill: a small frame, like a tag; its cross is bare and turns magenta (it removes). Pills
+   added to a field are set from the left, like a line of type. */
+.ink-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font-size: 14px;
+  font-weight: 600;
+  animation: ink-feed-right var(--ink-feed) var(--ink-ease-out);
+}
+.ink-pill:not(:has(.ink-pill-remove)) {
+  padding-inline-end: 10px;
+}
+.ink-pill-remove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-k);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ink-pill-remove:hover {
+  color: var(--ink-m-text);
+}
+
+/* ======================================================================================
+   Choices (ink.css: "choices")
+   ======================================================================================
+   <label class="ink-check">
+     <input type="checkbox"><span class="ink-check-box" aria-hidden="true"></span> Label
+   </label>
+   type="radio" draws a round box. Ticking stamps black ink onto the box: it comes straight down,
+   squashes a little on impact and settles; unticking lifts it straight back off. */
+.ink-check {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ink-k);
+  cursor: pointer;
+}
+.ink-check > input,
+.ink-switch > input,
+.ink-chip > input,
+.ink-segmented input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.ink-check-box {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  isolation: isolate;
+}
+.ink-check > input[type='radio'] + .ink-check-box {
+  border-radius: 50%;
+}
+@media (hover: hover) {
+  .ink-check:hover > input:not(:disabled, [aria-invalid='true']) + .ink-check-box {
+    border-color: var(--ink-c-ui);
+  }
+}
+/* The ink. */
+.ink-check-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: var(--ink-k);
+  opacity: 0;
+  transform: scale(1.15);
+  transition:
+    opacity var(--paper-unstamp) var(--ink-ease-lift, var(--ink-ease-in)),
+    transform var(--paper-unstamp) var(--ink-ease-in);
+}
+/* The mark on its face: a tick (checkbox), a dash (indeterminate), a dot (radio). */
+.ink-check-box::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  opacity: 0;
+  transform: scale(1.15);
+  transition:
+    opacity var(--paper-unstamp) var(--ink-ease-lift, var(--ink-ease-in)),
+    transform var(--paper-unstamp) var(--ink-ease-in);
+}
+.ink-check > input[type='checkbox'] + .ink-check-box::after {
+  left: 7px;
+  top: 3px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--ink-paper);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+.ink-check > input[type='checkbox']:indeterminate + .ink-check-box::after {
+  left: 5px;
+  top: 10px;
+  width: 12px;
+  height: 0;
+  border-width: 0 0 2.5px;
+  rotate: none;
+}
+.ink-check > input[type='radio'] + .ink-check-box::after {
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--ink-paper);
+}
+.ink-check > input:is(:checked, :indeterminate) + .ink-check-box::before,
+.ink-check > input:is(:checked, :indeterminate) + .ink-check-box::after {
+  opacity: 1;
+  transform: none;
+  animation: ink-stamp var(--paper-stamp);
+}
+.ink-check > input:focus-visible + .ink-check-box {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-check > input[aria-invalid='true'] + .ink-check-box {
+  border-color: var(--ink-m);
+}
+.ink-check:has(> input:disabled) {
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+.ink-check > input:disabled + .ink-check-box {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+}
+.ink-check > input:disabled + .ink-check-box::before {
+  background: var(--ink-k-30);
+  animation: none;
+}
+.ink-check-description {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-text-2);
+}
+/* A choice card: the whole soft frame is the target; picked, its frame doubles. Put an
+   .ink-check inside a label.ink-choice-card, or the input straight in it. */
+.ink-choice-card {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: var(--ink-rule-soft);
+  background: var(--ink-paper);
+  cursor: pointer;
+}
+.ink-choice-card:hover {
+  border-color: var(--ink-c-ui);
+}
+.ink-choice-card:has(input:checked) {
+  border-color: var(--ink-k);
+  box-shadow: inset 0 0 0 1px var(--ink-k);
+}
+
+/* Switch: a frame with a light block in it; on, the frame fills blue and the block, now black,
+   moves over. Under the pointer the frame turns the touch blue.
+   <label class="ink-switch"><input type="checkbox" role="switch">
+     <span class="ink-switch-track" aria-hidden="true"></span> Label</label> */
+.ink-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--ink-k);
+  cursor: pointer;
+}
+.ink-switch-track {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 48px;
+  height: 26px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  transition:
+    background-color var(--paper-snap) ease-out,
+    border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-switch-track::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: var(--ink-k-30);
+  transition: left var(--paper-move) ease-out;
+}
+.ink-switch > input:checked + .ink-switch-track {
+  background: var(--ink-c-300);
+  border-color: var(--ink-k);
+}
+.ink-switch > input:checked + .ink-switch-track::before {
+  left: calc(100% - 21px);
+  background: var(--ink-k);
+}
+@media (hover: hover) {
+  .ink-switch:hover > input:not(:disabled) + .ink-switch-track {
+    border-color: var(--ink-c-ui);
+  }
+}
+.ink-switch > input:focus-visible + .ink-switch-track {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-switch:has(> input:disabled) {
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+.ink-switch > input:disabled + .ink-switch-track {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+}
+.ink-switch > input:disabled + .ink-switch-track::before {
+  background: var(--ink-k-30);
+}
+
+/* Chip: a framed label for a filter; chosen, it is inked solid black and its tick stamped in.
+   <label class="ink-chip"><input type="checkbox"><span>Late only</span></label> */
+.ink-chip {
+  position: relative;
+  display: inline-flex;
+}
+.ink-chip > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--ink-exit) var(--ink-ease-in),
+    border-color var(--ink-exit) var(--ink-ease-in),
+    color var(--ink-exit) var(--ink-ease-in);
+}
+.ink-chip > span:hover {
+  border-color: var(--ink-c-ui);
+}
+.ink-chip > input:checked + span {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+  transition:
+    background-color var(--paper-stamp) var(--ink-ease-out),
+    border-color var(--paper-stamp) var(--ink-ease-out),
+    color var(--paper-stamp) var(--ink-ease-out);
+}
+.ink-chip > input:checked + span::before {
+  content: '\2713';
+  font-weight: 800;
+  animation: ink-stamp var(--paper-stamp);
+}
+.ink-chip > input:focus-visible + span {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-chip > input:disabled + span {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+
+/* Segmented control: a framed row of options; the chosen one printed solid black.
+   <div class="ink-segmented" role="radiogroup" aria-label="View">
+     <label><input type="radio" name="view" checked><span>List</span></label> … </div> */
+.ink-segmented {
+  display: inline-flex;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+}
+.ink-segmented > label {
+  position: relative;
+  display: flex;
+}
+.ink-segmented > label + label {
+  border-inline-start: var(--ink-hair) solid var(--ink-k-16);
+}
+.ink-segmented span {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 18px;
+  color: var(--ink-k);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--paper-move) ease-out,
+    color var(--paper-move) ease-out;
+}
+.ink-segmented {
+  transition: border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-segmented input:not(:checked, :disabled) + span:hover {
+  color: var(--ink-c-text);
+}
+@media (hover: hover) {
+  .ink-segmented:not(:has(input:disabled)):hover {
+    border-color: var(--ink-c-ui);
+  }
+}
+.ink-segmented input:checked + span {
+  background: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-segmented input:focus-visible + span {
+  outline: var(--ink-focus);
+  outline-offset: -2px;
+}
+.ink-segmented input:disabled + span {
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+
+/* Slider: a hairline rail, the chosen stretch in blue, a square frame to drag. The page keeps
+   --fill (0%–100%) in step with the value: oninput="this.style.setProperty('--fill', …)". */
+.ink-slider {
+  --fill: 50%;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.ink-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background:
+    linear-gradient(var(--ink-c), var(--ink-c)) left center / var(--fill) 4px no-repeat,
+    linear-gradient(var(--ink-k), var(--ink-k)) center / 100% 1px no-repeat;
+}
+.ink-slider::-moz-range-track {
+  height: 4px;
+  background:
+    linear-gradient(var(--ink-c), var(--ink-c)) left center / var(--fill) 4px no-repeat,
+    linear-gradient(var(--ink-k), var(--ink-k)) center / 100% 1px no-repeat;
+}
+.ink-slider::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+  appearance: none;
+}
+.ink-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+}
+.ink-ui .ink-slider:focus-visible {
+  outline: none;
+}
+.ink-slider:focus-visible::-webkit-slider-thumb {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-slider:focus-visible::-moz-range-thumb {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+
+/* ======================================================================================
+   Navigation (ink.css: "Navigation")
+   ====================================================================================== */
+/* Links: black, underlined in their own colour; under the pointer they turn the touch blue. */
+.ink-link {
+  color: var(--ink-k);
+  font-weight: 600;
+  text-decoration: underline 2px currentColor;
+  text-underline-offset: 4px;
+  transition: color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-link:hover {
+  color: var(--ink-c-text);
+}
+/* Breadcrumbs: <nav class="ink-breadcrumbs"><a class="ink-link">Orders</a><span>A-1042</span></nav> */
+.ink-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.ink-breadcrumbs > * + *::before {
+  content: '/';
+  margin-inline-end: 8px;
+  font-family: var(--ink-mono);
+  color: var(--ink-text-3);
+}
+/* Nav links: a list of places; the current one bold with a black rule down its left edge. */
+.ink-navlink {
+  display: block;
+  padding: 10px 16px;
+  color: var(--ink-k);
+  text-decoration: none;
+  box-shadow: inset 2px 0 0 transparent;
+  transition: color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-navlink:hover {
+  color: var(--ink-c-text);
+}
+.ink-navlink[aria-current='page'] {
+  color: var(--ink-k);
+  font-weight: 700;
+  box-shadow: inset 2px 0 0 var(--ink-k);
+}
+.ink-navlink:focus-visible {
+  outline-offset: -2px;
+}
+/* Top navigation: words in the second text step; the page you're on in black, ruled under. */
+.ink-topnav {
+  display: flex;
+  gap: 24px;
+}
+.ink-topnav a {
+  padding: 8px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-text-2);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    color var(--ink-fast) var(--ink-ease-out),
+    border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-topnav a:hover {
+  color: var(--ink-k);
+}
+.ink-topnav a[aria-current='page'] {
+  color: var(--ink-k);
+  border-bottom-color: var(--ink-k);
+}
+/* Tabs: a layout program's panel tabs; the chosen tab framed and open to its panel.
+   <div class="ink-tabs" role="tablist"><button role="tab" aria-selected="true">Jobs</button> …</div>
+   <div class="ink-tab-panel" role="tabpanel"> … </div>
+   data-variant="pills" on the list prints the chosen tab solid black instead. */
+.ink-tabs {
+  display: flex;
+  border-bottom: var(--ink-rule);
+}
+.ink-tabs > [role='tab'] {
+  position: relative;
+  margin-bottom: -1px;
+  padding: 12px 16px;
+  border: var(--ink-hair) solid transparent;
+  border-bottom: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-text-2);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--paper-snap) ease-out,
+    background-color var(--paper-snap) ease-out,
+    color var(--paper-snap) ease-out;
+}
+.ink-tabs > [role='tab']:hover {
+  color: var(--ink-c-text);
+}
+.ink-tabs > [role='tab'][aria-selected='true'] {
+  z-index: 1;
+  border-color: var(--ink-k);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  box-shadow: 0 1px 0 var(--ink-paper);
+}
+.ink-tabs > [role='tab']:disabled {
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+.ink-tabs > [role='tab']:focus-visible {
+  outline-offset: -2px;
+}
+.ink-tabs[data-variant='pills'] {
+  gap: 4px;
+  border-bottom: 0;
+}
+.ink-tabs[data-variant='pills'] > [role='tab'] {
+  margin-bottom: 0;
+  border: var(--ink-hair) solid transparent;
+}
+.ink-tabs[data-variant='pills'] > [role='tab'][aria-selected='true'] {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+  box-shadow: none;
+}
+.ink-tab-panel {
+  padding-top: 16px;
+  animation: ink-fade-in var(--ink-refresh) var(--ink-ease-out);
+}
+/* Pages: framed squares; the current page printed solid. Say where you are in words too. */
+.ink-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ink-pagination > :is(a, button, span) {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ink-pagination > :is(a, button):hover:not([aria-current='page'], :disabled) {
+  color: var(--ink-c-text);
+  border-color: var(--ink-c-ui);
+}
+.ink-pagination > [aria-current='page'] {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-pagination > :is(:disabled, [aria-disabled='true']) {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+.ink-pagination > span:not([aria-current]) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-text-2);
+  cursor: default;
+}
+/* Steps: square frames joined by a rule. Done: solid black with a tick; current: a 2px black
+   frame; to come: a light frame.
+   <ol class="ink-steps"><li data-state="done"><span class="ink-step-icon"></span>
+     <span class="ink-step-label">Details</span></li> … </ol> */
+.ink-steps {
+  counter-reset: ink-step;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ink-steps > li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+}
+.ink-steps > li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ink-k-30);
+}
+.ink-steps > li[data-state='done']:not(:last-child)::after {
+  background: var(--ink-k);
+}
+.ink-step-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: var(--ink-hair) solid var(--ink-k-30);
+  background: var(--ink-paper);
+  color: var(--ink-text-2);
+  font-family: var(--ink-mono);
+  font-weight: 700;
+}
+.ink-steps > li {
+  counter-increment: ink-step;
+}
+.ink-step-icon::before {
+  content: counter(ink-step);
+}
+[data-state='current'] > .ink-step-icon {
+  border: 2px solid var(--ink-k);
+  color: var(--ink-k);
+}
+[data-state='done'] > .ink-step-icon {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+[data-state='done'] > .ink-step-icon::before {
+  content: '\2713';
+}
+.ink-step-label {
+  font-weight: 700;
+  color: var(--ink-k);
+  white-space: nowrap;
+}
+
+/* ======================================================================================
+   Feedback (ink.css: "Feedback")
+   ====================================================================================== */
+/* Notice: on the page, above what it is about, on a tint of its state's ink, framed and worded
+   in its shade. The title says it: "Error: …", "Warning: …".
+   <div class="ink-alert ink-tone-m" role="alert"><p class="ink-alert-title">Error: Couldn't save</p>
+     <div class="ink-alert-message">…</div></div> */
+.ink-alert {
+  position: relative;
+  padding: 16px;
+  border: var(--ink-hair) solid var(--ink-tone-text, var(--ink-k));
+  background: var(--ink-tone-tint, var(--ink-paper));
+  color: var(--ink-tone-text, var(--ink-k));
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+.ink-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ink-alert-title::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink-tone, var(--ink-k));
+  outline: var(--ink-hair) solid var(--ink-tone-text, var(--ink-k));
+  outline-offset: -1px;
+}
+.ink-alert-message {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ink-alert > .ink-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: inherit;
+}
+/* Message (toast): for something that happened out of view. It floats, so it carries the printed
+   shadow in its state's shade, and its state's ink runs down its left edge.
+   <div class="ink-notifications"><div class="ink-notification ink-tone-ok" role="status">
+     <p class="ink-notification-title">Saved</p><p class="ink-notification-description">…</p>
+   </div></div> */
+.ink-notifications {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(420px, calc(100vw - 32px));
+}
+.ink-notification {
+  position: relative;
+  padding: 12px 44px 12px 22px;
+  border: var(--ink-hair) solid var(--ink-tone-text, var(--ink-k));
+  background: var(--ink-tone-tint, var(--ink-paper));
+  color: var(--ink-tone-text, var(--ink-k));
+  box-shadow: var(--ink-drop-shadow);
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+.ink-notification::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  background: var(--ink-tone, var(--ink-k));
+}
+.ink-notification-title {
+  margin: 0;
+  font-weight: 700;
+}
+.ink-notification-description {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+.ink-notification > .ink-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: inherit;
+}
+/* Loader: ink.css's .ink-loader (three dots), at any size with --loader-size:
+   <span class="ink-loader" style="--loader-size: 36px" role="status" aria-label="Loading">
+     <span class="ink-loader-dot"></span><span class="ink-loader-dot"></span><span class="ink-loader-dot"></span>
+   </span> */
+
+/* Progress: a frame filling with solid blue; a section given an ink of its own keeps it.
+   <div class="ink-progress" role="progressbar" aria-valuenow="40">
+     <div class="ink-progress-section" style="width: 40%"></div></div> */
+.ink-progress {
+  display: flex;
+  box-sizing: border-box;
+  height: 12px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  overflow: hidden;
+}
+.ink-progress-section {
+  height: 100%;
+  background: var(--ink-c);
+  transition: width var(--ink-refresh) var(--ink-ease-out);
+}
+.ink-progress-section + .ink-progress-section {
+  border-inline-start: var(--ink-hair) solid var(--ink-paper);
+}
+/* Placeholder: the shape of what's loading, flat 10% black. */
+.ink-skeleton {
+  display: block;
+  height: 16px;
+  background: var(--ink-k-10);
+}
+/* Empty: a soft frame on paper, the words in the middle. Add ink-frame
+   for its corner marks.
+   <div class="ink-frame ink-empty"><div class="ink-empty-body"><p class="ink-empty-title">No orders yet</p>
+     <p class="ink-empty-description">…</p></div></div> */
+.ink-empty {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  padding: 24px;
+  border: var(--ink-rule-soft);
+  background: var(--ink-paper);
+}
+.ink-empty-body {
+  max-width: 40ch;
+  padding: 8px 16px;
+  background: var(--ink-paper);
+  text-align: center;
+}
+.ink-empty-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink-k);
+}
+.ink-empty-description {
+  margin: 4px 0 0;
+  color: var(--ink-text-2);
+}
+/* Covering a busy part (never the whole screen): what it covers turns to paper, the loader on it.
+   The part needs position: relative. */
+.ink-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: var(--ink-veil);
+  animation: ink-fade-in var(--ink-fast) var(--ink-ease-out);
+}
+
+/* ======================================================================================
+   Floating things (ink.css: "Overlays")
+   ======================================================================================
+   Things that float are framed in black with the hard printed shadow; no blur, no rounding. */
+/* Menu: a short list of actions, joined to the button that opens it and fed out of its edge.
+   <details class="ink-menu">
+     <summary class="ink-button" data-variant="black">Actions</summary>
+     <div class="ink-menu-dropdown" role="menu">
+       <button class="ink-menu-item" role="menuitem">Duplicate</button>
+       <hr class="ink-menu-divider">
+       <button class="ink-menu-item ink-tone-m" role="menuitem">Delete</button>
+     </div>
+   </details>
+   data-align="end" on the details hangs it from the right edge instead. */
+.ink-menu {
+  position: relative;
+  display: inline-block;
+}
+.ink-menu > summary {
+  list-style: none;
+}
+.ink-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.ink-menu-dropdown,
+.ink-popover {
+  box-sizing: border-box;
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+}
+.ink-menu-dropdown {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  z-index: 30;
+  min-width: max(100%, 200px);
+  padding: 4px 0;
+  box-shadow: var(--ink-drop-shadow);
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+.ink-menu[data-align='end'] > .ink-menu-dropdown {
+  left: auto;
+  right: 0;
+}
+.ink-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-k);
+  font: inherit;
+  font-size: 16px;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ink-menu-item:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--ink-c-100);
+  color: var(--ink-c-900);
+  outline: none;
+}
+.ink-menu-item:disabled {
+  color: var(--ink-text-3);
+  cursor: not-allowed;
+}
+.ink-menu-item.ink-tone-m {
+  color: var(--ink-m-text);
+}
+.ink-menu-item.ink-tone-m:is(:hover, :focus-visible) {
+  background: var(--ink-m-200);
+  color: var(--ink-m-900);
+}
+.ink-menu-item kbd,
+.ink-menu-item .ink-menu-shortcut {
+  margin-inline-start: auto;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  opacity: 0.75;
+}
+.ink-menu-label {
+  padding: 8px 16px 4px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-text-2);
+}
+.ink-menu-divider {
+  margin: 4px 0;
+  border: 0;
+  border-top: var(--ink-rule);
+}
+/* Popover: a small panel tied to a control, for a little more to read or a quick edit. Its
+   placement is the page's (inside a details like the menu, or the popover attribute). */
+.ink-popover {
+  padding: 16px;
+  box-shadow: var(--ink-float-shadow);
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+.ink-popover[popover] {
+  margin: 0;
+  inset: auto;
+}
+/* Tooltip: a black slug of mono type, there then gone. For a name or a shortcut only.
+   <button class="ink-icon-button" aria-label="Print" data-tooltip="Print">…</button> */
+[data-tooltip] {
+  position: relative;
+}
+[data-tooltip]::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 40;
+  translate: -50% 0;
+  padding: 4px 8px;
+  background: var(--ink-k);
+  box-shadow: var(--ink-drop-shadow);
+  color: var(--ink-paper);
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--ink-fast) var(--ink-ease-out),
+    visibility 0s var(--ink-fast);
+}
+[data-tooltip]:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--ink-fast) var(--ink-ease-out);
+}
+/* Dialog: stops everything for one task; a sheet fed down from its top edge at the arriving
+   speed. A dialog is its own screen, with its own one main (spot) button.
+   <dialog class="ink-dialog" aria-labelledby="t">
+     <header class="ink-dialog-header"><h2 class="ink-dialog-title" id="t">Remove payment?</h2>
+       <button class="ink-close" aria-label="Close" onclick="this.closest('dialog').close()">×</button></header>
+     <div class="ink-dialog-body"> … </div>
+   </dialog>                                                 open with dialog.showModal() */
+.ink-dialog,
+.ink-drawer {
+  box-sizing: border-box;
+  padding: 0 24px 24px;
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+}
+.ink-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 64px);
+  box-shadow: var(--ink-float-shadow);
+}
+.ink-dialog[open] {
+  animation: ink-feed-down var(--ink-enter) var(--ink-ease-out);
+}
+:is(.ink-dialog, .ink-drawer)::backdrop {
+  background: var(--ink-scrim);
+  backdrop-filter: none;
+}
+:is(.ink-dialog, .ink-drawer)[open]::backdrop {
+  animation: ink-fade-in var(--ink-fast) var(--ink-ease-out);
+}
+.ink-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 -24px 16px;
+  padding: 16px 16px 16px 24px;
+  border-bottom: var(--ink-rule);
+  background: var(--ink-paper);
+}
+.ink-dialog-title {
+  margin: 0;
+  font-family: 'Archivo Condensed', Archivo, system-ui, sans-serif;
+  font-stretch: 62.5%;
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1;
+}
+.ink-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+}
+/* Side panel: a sheet along the screen's right edge, framed, no shadow; slides in from it. */
+.ink-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(960px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-width: 0 0 0 var(--ink-hair);
+  overflow-y: auto;
+}
+.ink-drawer[open] {
+  animation: ink-slide-in var(--ink-enter) var(--ink-ease-out);
+}
+
+/* ======================================================================================
+   Data display (ink.css: "Data display" and "App parts: order status")
+   ====================================================================================== */
+/* Badge: a framed tag, never uppercase. data-variant="filled" prints it solid black (or, with a
+   tone, on its 200 tint); "light" a flat tint with no frame; "dot" a small chip of the ink.
+   A badge's word always says it. */
+.ink-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 10px;
+  border: var(--ink-hair) solid var(--ink-tone-text, var(--ink-k));
+  background: var(--ink-paper);
+  color: var(--ink-tone-text, var(--ink-k));
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ink-badge[data-variant='filled'] {
+  background: var(--ink-tone-wash, var(--ink-k));
+  color: var(--ink-tone-text, var(--ink-paper));
+}
+.ink-badge[data-variant='light'] {
+  background: var(--ink-tone-tint, var(--ink-k-10));
+  border-color: transparent;
+}
+.ink-badge[data-variant='dot'] {
+  border-color: var(--ink-k);
+  color: var(--ink-k);
+}
+.ink-badge[data-variant='dot']::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--ink-tone, var(--ink-k));
+  outline: var(--ink-hair) solid var(--ink-k);
+  outline-offset: -1px;
+}
+/* Status: <span class="ink-badge ink-status" data-status="open">Open</span>. A quote is only a
+   frame (not a sale); open yellow; shipped green; invoiced solid black; late magenta, and it
+   always says Late. */
+.ink-badge.ink-status {
+  background: var(--status-tint);
+  border-color: var(--status-text);
+  color: var(--status-text);
+}
+.ink-badge.ink-status[data-status='quote'] {
+  --status-tint: var(--ink-paper);
+  --status-text: var(--ink-k);
+}
+.ink-badge.ink-status[data-status='open'] {
+  --status-tint: var(--ink-status-open-200);
+  --status-text: var(--ink-status-open-900);
+}
+.ink-badge.ink-status[data-status='shipped'] {
+  --status-tint: var(--ink-status-shipped-200);
+  --status-text: var(--ink-status-shipped-900);
+}
+.ink-badge.ink-status[data-status='invoiced'] {
+  --status-tint: var(--ink-k);
+  --status-text: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-badge.ink-status[data-status='late'] {
+  --status-tint: var(--ink-m-200);
+  --status-text: var(--ink-m-900);
+}
+/* Card: holds one thing; a soft frame registered at its corners (ink-frame), no shadow.
+   <article class="ink-frame ink-card"> … </article> */
+.ink-card {
+  box-sizing: border-box;
+  padding: 24px;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+}
+.ink-card-section {
+  margin-inline: -24px;
+  padding: 16px 24px;
+  border-top: var(--ink-rule-soft);
+}
+/* Facts: label and value pairs. <dl class="ink-facts"><div><dt>PO</dt><dd>4471</dd></div></dl> */
+.ink-facts {
+  margin: 0;
+}
+.ink-facts > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: var(--ink-rule-soft);
+}
+.ink-facts dt {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-text-2);
+}
+.ink-facts dd {
+  margin: 0;
+  color: var(--ink-k);
+  font-variant-numeric: tabular-nums;
+}
+/* Sections that open: <details class="ink-accordion"><summary>Notes</summary><div>…</div></details>
+   in a row; the first has a black rule on top, each a soft one below; the open one's title bold. */
+.ink-accordion {
+  border-bottom: var(--ink-rule-soft);
+}
+.ink-accordion:first-of-type {
+  border-top: var(--ink-rule);
+}
+.ink-accordion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 0 4px;
+  color: var(--ink-k);
+  cursor: pointer;
+  list-style: none;
+}
+.ink-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.ink-accordion > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+  transition: rotate var(--ink-refresh) var(--ink-ease-out);
+}
+.ink-accordion[open] > summary::after {
+  rotate: 225deg;
+}
+.ink-accordion > summary:hover {
+  color: var(--ink-c-text);
+}
+.ink-accordion[open] > summary {
+  font-weight: 700;
+}
+.ink-accordion > summary:focus-visible {
+  outline-offset: -2px;
+}
+.ink-accordion > :not(summary) {
+  padding: 0 4px 16px;
+  animation: ink-fade-in var(--ink-refresh) var(--ink-ease-out);
+}
+/* Avatar: a square frame, initials in mono. */
+.ink-avatar {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font-family: var(--ink-mono);
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+}
+.ink-avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Indicator: a small black block with paper figures, on the corner of what it counts. */
+.ink-indicator {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  background: var(--ink-k);
+  color: var(--ink-paper);
+  font-family: var(--ink-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+/* Keycap: a flat 10% tint of black, in mono at the size of the words around it. */
+.ink-kbd,
+.ink-ui kbd:not(.ink-menu-item kbd) {
+  display: inline-block;
+  padding: 0 4px;
+  border: 0;
+  background: var(--ink-k-10);
+  color: var(--ink-k);
+  font-family: var(--ink-mono);
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+}
+/* Icon in a frame: a square round an icon in its tone; data-variant="filled" fills it. */
+.ink-theme-icon {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-tone-text, var(--ink-k));
+}
+.ink-theme-icon[data-variant='filled'] {
+  background: var(--ink-tone-wash, var(--ink-k));
+  border-color: var(--ink-tone-text, var(--ink-k));
+  color: var(--ink-tone-text, var(--ink-paper));
+}
+.ink-theme-icon > svg {
+  width: 60%;
+  height: 60%;
+}
+/* Timeline: a rule with square bullets; done steps solid black, to come a light frame.
+   <ol class="ink-timeline"><li data-state="done"><p class="ink-timeline-title">Quoted</p> …</li></ol> */
+.ink-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ink-timeline > li {
+  position: relative;
+  padding: 0 0 20px 32px;
+}
+.ink-timeline > li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: var(--ink-hair) solid var(--ink-k-30);
+  background: var(--ink-paper);
+}
+.ink-timeline > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  left: 6.5px;
+  border-inline-start: var(--ink-hair) solid var(--ink-k-30);
+}
+.ink-timeline > li[data-state='done']::before {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+}
+.ink-timeline > li[data-state='done']:not(:last-child)::after {
+  border-color: var(--ink-k);
+}
+.ink-timeline-title {
+  margin: -4px 0 2px;
+  font-weight: 700;
+}
+
+/* ======================================================================================
+   Type and tables (ink.css: "Typography")
+   ====================================================================================== */
+.ink-code,
+.ink-ui code:not(pre code) {
+  padding: 1px 4px;
+  background: var(--ink-k-5);
+  color: var(--ink-k);
+  font-family: var(--ink-mono);
+  font-size: 0.875em;
+}
+.ink-code-block,
+.ink-ui pre {
+  margin: 0;
+  padding: 12px 16px;
+  border: var(--ink-rule-soft);
+  border-inline-start: 3px solid var(--ink-k);
+  background: var(--ink-paper);
+  font-family: var(--ink-mono);
+  font-size: 14px;
+  overflow-x: auto;
+}
+.ink-blockquote {
+  margin: 0;
+  padding: 4px 0 4px 20px;
+  border-inline-start: 3px solid var(--ink-k);
+  color: var(--ink-k);
+}
+.ink-blockquote cite {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-style: normal;
+  color: var(--ink-text-2);
+}
+/* Highlighter: a flat yellow stroke. */
+.ink-ui mark {
+  padding-inline: 2px;
+  background: var(--ink-y-80);
+  color: var(--ink-y-900);
+}
+.ink-list {
+  margin: 0;
+  padding-inline-start: 20px;
+  list-style: square;
+}
+.ink-list > li::marker {
+  color: var(--ink-k);
+}
+.ink-divider {
+  margin: 0;
+  border: 0;
+  border-top: var(--ink-rule);
+}
+.ink-divider[data-variant='soft'] {
+  border-top: var(--ink-rule-soft);
+}
+/* Table: hairlines between rows, a black rule under the column titles (none on top), column
+   titles in mono capitals, figures tabular and right-aligned (class ink-num on the cell).
+   ink-rows-clickable: a row under the pointer gets a blue edge. aria-selected="true" on a row
+   highlights it in yellow. Wide tables scroll in .ink-table-scroll, not the page. */
+.ink-table-scroll {
+  overflow-x: auto;
+}
+.ink-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink-k);
+  font-size: 16px;
+}
+.ink-table :is(th, td) {
+  padding: 12px;
+  text-align: start;
+  vertical-align: top;
+}
+.ink-table th {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-k);
+  border-bottom: var(--ink-rule);
+  white-space: nowrap;
+}
+.ink-table td {
+  border-bottom: var(--ink-rule-soft);
+  font-variant-numeric: tabular-nums;
+}
+.ink-table :is(th, td).ink-num {
+  text-align: end;
+}
+.ink-table caption {
+  caption-side: bottom;
+  padding-top: 8px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+  text-align: start;
+}
+.ink-table.ink-rows-clickable tbody tr {
+  cursor: pointer;
+  transition: box-shadow var(--paper-snap) ease-out;
+}
+.ink-table.ink-rows-clickable tbody tr:hover {
+  box-shadow: inset 3px 0 0 var(--ink-c);
+}
+.ink-table.ink-rows-clickable tbody tr:focus-visible {
+  outline-offset: -2px;
+}
+.ink-table tr[aria-selected='true'] {
+  background: var(--ink-c-15);
+  color: var(--ink-c-900);
+}
+/* The row's own link: reachable by Tab, styled like the rest of the row. */
+.ink-row-link {
+  color: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+/* ======================================================================================
+   Motion (ink.css: "Motion")
+   ====================================================================================== */
+/* ink.css defines ink-feed-down, ink-feed-right, ink-fade-in and ink-stamp; restated here so this
+   file also works without ink.css's component sections. Same names, same frames. */
+@keyframes ink-feed-down {
+  from {
+    clip-path: inset(-12px -12px calc(100% + 12px) -12px);
+  }
+  to {
+    clip-path: inset(-12px);
+  }
+}
+@keyframes ink-feed-right {
+  from {
+    clip-path: inset(-12px calc(100% + 12px) -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px);
+  }
+}
+@keyframes ink-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ink-stamp {
+  0% {
+    opacity: 0.3;
+    transform: scale(1.2);
+    animation-timing-function: var(--ink-ease-fall, var(--ink-ease-in));
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  75% {
+    transform: scale(0.95);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A side panel arriving from the right edge. */
+@keyframes ink-slide-in {
+  from {
+    translate: 100% 0;
+  }
+}
+
+/* Reduced motion: nothing is fed, stamped or slid; things fade, or simply appear. */
+@media (prefers-reduced-motion: reduce) {
+  .ink-check-box::before,
+  .ink-check-box::after,
+  .ink-chip > input:checked + span::before,
+  .ink-input-wrap::before {
+    transform: none;
+    animation: none !important;
+  }
+  :is(.ink-button, .ink-icon-button, .ink-toggle) {
+    transition: none;
+  }
+  :is(.ink-button, .ink-icon-button):active {
+    transform: none;
+  }
+  .ink-switch-track::before,
+  .ink-accordion > summary::after {
+    transition: none;
+  }
+  :is(
+      .ink-error,
+      .ink-alert,
+      .ink-notification,
+      .ink-pill,
+      .ink-tab-panel,
+      .ink-listbox,
+      .ink-menu-dropdown,
+      .ink-popover,
+      .ink-dialog[open],
+      .ink-drawer[open],
+      .ink-accordion > :not(summary)
+    ) {
+    animation: ink-fade-in var(--ink-exit) var(--ink-ease-out);
+  }
+}

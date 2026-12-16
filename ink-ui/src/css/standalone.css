@@ -1,0 +1,31 @@
+/* Only for a plain HTML page without Mantine: the Mantine variables Ink's tokens point at, with the
+   brand's values (src/brand/theme.ts), and the brand's type on <body>. A Mantine app doesn't need
+   this file; MantineProvider sets these. Load it before ink.css. */
+:root {
+  --mantine-color-blue-0: #eef2ff;
+  --mantine-color-blue-6: #0033ff;
+  --mantine-color-blue-7: #0029cc;
+  --mantine-color-blue-9: #001566;
+  --mantine-color-orange-6: #ff6616;
+  --mantine-color-black: #0b0b0b;
+  --mantine-color-dimmed: #4a4f55;
+  --mantine-font-size-sm: 14px;
+  --mantine-font-size-md: 16px;
+  --mantine-spacing-sm: 12px;
+  --mantine-spacing-md: 16px;
+  --mantine-spacing-lg: 24px;
+  --mantine-font-family-headings: Archivo, system-ui, sans-serif;
+}
+body {
+  margin: 0;
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+h1 {
+  font-family: 'Archivo Condensed', Archivo, system-ui, sans-serif;
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 1;
+}

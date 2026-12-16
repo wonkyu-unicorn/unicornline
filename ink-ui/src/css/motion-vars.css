@@ -1,0 +1,22 @@
+/* Ink UI's timings as CSS variables, the same values as ../motion.ts (the source of truth).
+   In a Mantine app theme.ts's cssVariablesResolver sets these too; this file is for pages without
+   it (a plain HTML page using the tokens). Change a timing in motion.ts first, then here. */
+:root {
+  --paper-snap: 0.05s;
+  --paper-move: 0.15s;
+  --paper-stamp: 0.21s;
+  --paper-unstamp: 0.15s;
+  --paper-drift: 550ms;
+  --paper-loader: 1.2s;
+  --ink-round: 0.9s;
+  --ink-feed: 0.2s;
+  --ink-enter: 0.3s;
+  --ink-exit: 0.15s;
+  --ink-fast: 0.08s;
+  --ink-refresh: 0.15s;
+  --ink-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ink-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* Lifting ink off (un-ticking) and stamping it down (the first frame of ink-stamp). */
+  --ink-ease-lift: cubic-bezier(0.6, 0, 1, 1);
+  --ink-ease-fall: cubic-bezier(0.55, 0, 1, 0.45);
+}

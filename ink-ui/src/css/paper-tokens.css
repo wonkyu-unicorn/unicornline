@@ -1,0 +1,232 @@
+/* Paper UI tokens that Ink UI borrows (from the UIMS repo, web/src/theme/paper.css, copied unchanged):
+   the state stocks the Paper palette prints with, and the button shine, sheen and raised / pressed
+   shadows that Ink's buttons use. Paper's own rules are not included; the few selectors below that
+   name .paper-ui match nothing without it. */
+
+:root {
+  --paper-desk: #e6e5e1;
+  --paper-sheet: #ffffff;
+  --paper-well: #f8f8f7;
+  --paper-ink: var(--mantine-color-black);
+  /* A chosen checkbox or radio: the brand's interactive blue (things you can act on), with a
+     deep blue for its shadow. */
+  --paper-choice: var(--mantine-color-blue-6);
+  --paper-choice-700: var(--mantine-color-blue-9);
+
+  /* State colours: pastel stocks, each with an ink to print on it. See "state colours" below. */
+  --paper-neutral-50: #f7f7f5;
+  --paper-neutral-100: #ededea;
+  --paper-neutral-200: #dfdeda;
+  --paper-neutral-400: #a4a29c;
+  --paper-neutral-700: #4a4f55;
+
+  --paper-danger-50: #fdf2f1; /* rose */
+  --paper-danger-100: #fbe4e2;
+  --paper-danger-200: #f6cdc9;
+  --paper-danger-400: #e48b84;
+  --paper-danger-700: #9b2c24;
+
+  --paper-warning-50: #fdf7e9; /* butter */
+  --paper-warning-100: #fbeecf;
+  --paper-warning-200: #f6dfa6;
+  --paper-warning-400: #e0b04a;
+  --paper-warning-700: #7a5300;
+
+  --paper-success-50: #f0f8f3; /* mint */
+  --paper-success-100: #ddf0e4;
+  --paper-success-200: #c0e3cd;
+  --paper-success-400: #6dbb8a;
+  --paper-success-700: #1f6a3c;
+
+  --paper-info-50: #f3f3fc; /* lavender: kept clear of the brand's interactive blue */
+  --paper-info-100: #e5e5f8;
+  --paper-info-200: #cecff1;
+  --paper-info-400: #8f91d9;
+  --paper-info-700: #3b3d99;
+
+  /* Edges come from shadow alone: no borders and no hairline rings. Each level has a tight
+     contact shadow and, higher up, a soft cast shadow. The raised (slip) and pressed (well)
+     shadows are built from per-side settings: see "raised and pressed shadows" below. */
+  --paper-sheet-shadow:
+    0 1px 2px rgba(11, 11, 11, 0.07), 0 2px 6px -1px rgba(11, 11, 11, 0.09), 0 12px 28px -14px rgba(11, 11, 11, 0.16);
+  --paper-lift-shadow:
+    0 2px 4px rgba(11, 11, 11, 0.08), 0 6px 12px -4px rgba(11, 11, 11, 0.14), 0 18px 40px -12px rgba(11, 11, 11, 0.22);
+}
+
+/* ---------- raised and pressed shadows ---------- */
+/* Settings, as plain numbers so the Tuning sheet can change them (it sets them on .paper-ui).
+   Each side has its own size (how far the shadow shows on that side, px) and darkness (0–1);
+   each shadow has one blur (px).
+     raised  = buttons and other slips: switch and slider thumbs, the chosen tab
+     pressed = fields and other wells: tab track, checkboxes, switch tracks, grooves, trays */
+:root {
+  --raise-blur: 3;
+  --raise-top: 1;
+  --raise-top-a: 0.04;
+  --raise-right: 0.5;
+  --raise-right-a: 0.08;
+  --raise-bottom: 3;
+  --raise-bottom-a: 0.12;
+  --raise-left: 0.5;
+  --raise-left-a: 0.08;
+
+  --press-blur: 3;
+  --press-top: 2;
+  --press-top-a: 0.5;
+  --press-right: 0.5;
+  --press-right-a: 0.08;
+  --press-bottom: 0;
+  --press-bottom-a: 0;
+  --press-left: 0.5;
+  --press-left-a: 0.08;
+}
+
+/* The shadow's ink: near-black, or on coloured stock the tone's own 700 ink, which is lighter
+   than black and so is drawn 1.4× as strong to match. */
+:root {
+  --shadow-ink: #0b0b0b;
+  --shadow-boost: 1;
+}
+:where(.paper-ui) .paper-tone {
+  --shadow-ink: var(--tone-700);
+  --shadow-boost: 1.4;
+}
+.paper-ui .mantine-Input-input[data-error] {
+  --tone-700: var(--paper-danger-700);
+  --shadow-ink: var(--paper-danger-700);
+  --shadow-boost: 1.4;
+}
+
+/* The shadows themselves: one layer per side, each pulled in by half its blur so it shows
+   mainly on its own side. Hover falls twice as far and soft and 1.2× as dark; a click sits
+   down to half. They are declared again wherever their inputs change (the page, which holds
+   the tuned settings, and coloured or error elements, which have their own ink), because a
+   custom property is worked out where it is declared. */
+:root,
+.paper-ui,
+.paper-tone,
+.paper-ui .mantine-Input-input[data-error],
+.paper-ui .mantine-Switch-track,
+.paper-ui .mantine-Checkbox-inner::before,
+.paper-ui .mantine-Radio-inner::before {
+  --paper-slip-shadow:
+    0 calc(var(--raise-top) * -1px) calc(var(--raise-blur) * 1px) calc(var(--raise-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-top-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    calc(var(--raise-right) * 1px) 0 calc(var(--raise-blur) * 1px) calc(var(--raise-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-right-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    0 calc(var(--raise-bottom) * 1px) calc(var(--raise-blur) * 1px) calc(var(--raise-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-bottom-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    calc(var(--raise-left) * -1px) 0 calc(var(--raise-blur) * 1px) calc(var(--raise-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-left-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      );
+
+  --paper-slip-hover-shadow:
+    0 calc(var(--raise-top) * -2px) calc(var(--raise-blur) * 2px) calc(var(--raise-blur) * -1px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-top-a) * var(--shadow-boost) * 120%), 100%),
+        transparent
+      ),
+    calc(var(--raise-right) * 2px) 0 calc(var(--raise-blur) * 2px) calc(var(--raise-blur) * -1px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-right-a) * var(--shadow-boost) * 120%), 100%),
+        transparent
+      ),
+    0 calc(var(--raise-bottom) * 2px) calc(var(--raise-blur) * 2px) calc(var(--raise-blur) * -1px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-bottom-a) * var(--shadow-boost) * 120%), 100%),
+        transparent
+      ),
+    calc(var(--raise-left) * -2px) 0 calc(var(--raise-blur) * 2px) calc(var(--raise-blur) * -1px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-left-a) * var(--shadow-boost) * 120%), 100%),
+        transparent
+      );
+
+  --paper-slip-active-shadow:
+    0 calc(var(--raise-top) * -0.5px) calc(var(--raise-blur) * 0.5px) calc(var(--raise-blur) * -0.25px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-top-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    calc(var(--raise-right) * 0.5px) 0 calc(var(--raise-blur) * 0.5px) calc(var(--raise-blur) * -0.25px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-right-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    0 calc(var(--raise-bottom) * 0.5px) calc(var(--raise-blur) * 0.5px) calc(var(--raise-blur) * -0.25px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-bottom-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    calc(var(--raise-left) * -0.5px) 0 calc(var(--raise-blur) * 0.5px) calc(var(--raise-blur) * -0.25px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--raise-left-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      );
+
+  /* Inset: a shadow along the inside of each edge. */
+  --paper-press-shadow:
+    inset 0 calc(var(--press-top) * 1px) calc(var(--press-blur) * 1px) calc(var(--press-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--press-top-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    inset calc(var(--press-right) * -1px) 0 calc(var(--press-blur) * 1px) calc(var(--press-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--press-right-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    inset 0 calc(var(--press-bottom) * -1px) calc(var(--press-blur) * 1px) calc(var(--press-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--press-bottom-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      ),
+    inset calc(var(--press-left) * 1px) 0 calc(var(--press-blur) * 1px) calc(var(--press-blur) * -0.5px)
+      color-mix(
+        in srgb,
+        var(--shadow-ink) clamp(0%, calc(var(--press-left-a) * var(--shadow-boost) * 100%), 100%),
+        transparent
+      );
+}
+
+
+/* ---------- buttons: slips of card that press into the sheet ---------- */
+/* A button's face: a 1px highlight along its top edge (light catching the card's edge) and a
+   faint top-to-bottom gradient over its colour. Both are white/ink overlays, so they work on
+   any button colour; on a white button they all but disappear, as they should. */
+:root {
+  --paper-shine: inset 0 1px 0 0 rgb(255 255 255 / 0.35);
+  --paper-sheen: linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%, rgb(11 11 11 / 0.05));
+
+  /* "Nothing" versions of the shine, raised and pressed shadows, layer for layer. */
+  --paper-shine-off: inset 0 0 0 0 transparent;
+  --paper-slip-off: 0 0 0 0 transparent, 0 0 0 0 transparent, 0 0 0 0 transparent, 0 0 0 0 transparent;
+  --paper-press-off:
+    inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent, inset 0 0 0 0 transparent;
+}

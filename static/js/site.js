@@ -149,8 +149,13 @@ function setUpSearch() {
     empty.hidden = !(query && shown.size === 0)
   }
 
+  // The option under the keyboard: aria-selected for assistive tech, data-active
+  // for Ink's blue bar (the same bar the pointer gets).
   function setActive(index) {
-    options.forEach((option, optionIndex) => option.setAttribute("aria-selected", String(optionIndex === index)))
+    options.forEach((option, optionIndex) => {
+      option.setAttribute("aria-selected", String(optionIndex === index))
+      option.toggleAttribute("data-active", optionIndex === index)
+    })
     activeIndex = index
     if (index >= 0) {
       input.setAttribute("aria-activedescendant", options[index].id)
@@ -176,6 +181,7 @@ function setUpSearch() {
     dropdown.replaceChildren()
     options = matches.slice(0, MAX_DROPDOWN_RESULTS).map((product, index) => {
       const option = document.createElement("a")
+      option.className = "ink-option search-option"
       option.id = `search-option-${index}`
       option.href = product.href
       option.setAttribute("role", "option")
@@ -193,10 +199,12 @@ function setUpSearch() {
     dropdown.append(...options)
     if (matches.length === 0) {
       const message = document.createElement("p")
+      message.className = "ink-listbox-empty"
       message.textContent = "No products match your search."
       dropdown.append(message)
     } else if (matches.length > options.length) {
       const more = document.createElement("p")
+      more.className = "ink-listbox-empty"
       more.textContent = `Showing ${options.length} of ${matches.length}. All matches are listed in the catalog below.`
       dropdown.append(more)
     }
@@ -237,11 +245,20 @@ function setUpSearch() {
   box.addEventListener("focusout", (event) => {
     if (!box.contains(event.relatedTarget)) closeDropdown()
   })
-  document.querySelector("[data-clear-search]")?.addEventListener("click", () => {
+  // "Search again" puts the visitor back in the search box with what they typed
+  // selected, so typing replaces it.
+  document.querySelector("[data-search-again]")?.addEventListener("click", () => {
+    input.focus()
+    input.select()
+  })
+  // Picking a category while a search is on clears the search first, so every
+  // section is back and the link scrolls to the whole category. The click handler
+  // runs before the browser follows the link, so it lands on the restored layout.
+  document.querySelector(".ixnav")?.addEventListener("click", (event) => {
+    if (!event.target.closest("a[href^='#']") || !input.value) return
     debouncedRun.cancel()
     input.value = ""
     run()
-    input.focus()
   })
 }
 

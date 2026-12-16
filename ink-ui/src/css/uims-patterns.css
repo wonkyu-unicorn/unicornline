@@ -1,0 +1,172 @@
+/* Working-screen patterns Ink UI sits on (from the UIMS repo, web/src/theme/uims.css, copied unchanged):
+   the --uims-* palette that the Paper palette borrows, 16px body, status marks, money emphasis,
+   and lines only below what they separate. The app's own layouts (job board, order form, app shell)
+   are left out. */
+
+/* ---------- working palette and type (rules for use: DESIGN.md) ---------- */
+:root {
+  /* text, strongest to weakest */
+  --uims-ink: #0b0b0b; /* main text, figures, identifiers: 19.6:1 */
+  --uims-ink-2: var(--mantine-color-dimmed); /* #4a4f55 (theme.ts), secondary: labels beside values, counts, notes: 8.3:1 */
+  --uims-ink-3: #6b7178; /* tertiary: nothing-to-see values (a $0.00 balance, a dash): 4.9:1 */
+  /* lines */
+  --uims-rule: #0b0b0b; /* under a heading or a table's column titles */
+  --uims-rule-soft: #e1e3e7; /* between rows */
+  /* status marks (beside the word, never instead of it) */
+  --uims-status-quote: #6b7178;
+  --uims-status-open: #c77700; /* in progress: 3.5:1 */
+  --uims-status-shipped: #13805a; /* out the door: 4.9:1 */
+  --uims-status-invoiced: #0b0b0b; /* billed */
+  --uims-late: #c4141c; /* only for late work: 6.1:1 */
+}
+
+/* Always keep room for the page's scrollbar, so a short list (no scrollbar) and a long one
+   lay out at the same width: nothing shifts sideways when results change. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* The brand website sets body text at 18px; a working screen uses 16px. */
+body {
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.5;
+}
+
+/* Status: a small square in the status colour, then the word. Quotes get an empty square
+   (not a sale). 14px, never truncated. */
+.uims-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--uims-ink);
+}
+.uims-status::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--uims-status-color);
+  border: 1.5px solid var(--uims-status-color);
+}
+.uims-status[data-status='quote'] { --uims-status-color: var(--uims-status-quote); }
+.uims-status[data-status='quote']::before { background: transparent; }
+.uims-status[data-status='open'] { --uims-status-color: var(--uims-status-open); }
+.uims-status[data-status='shipped'] { --uims-status-color: var(--uims-status-shipped); }
+.uims-status[data-status='invoiced'] { --uims-status-color: var(--uims-status-invoiced); }
+
+/* The status square on its own (several statuses picked in a filter, shown as their marks). */
+.uims-status-mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  vertical-align: middle;
+  background: var(--uims-status-color);
+  border: 1.5px solid var(--uims-status-color);
+}
+.uims-status-mark[data-status='quote'] { --uims-status-color: var(--uims-status-quote); background: transparent; }
+.uims-status-mark[data-status='open'] { --uims-status-color: var(--uims-status-open); }
+.uims-status-mark[data-status='shipped'] { --uims-status-color: var(--uims-status-shipped); }
+.uims-status-mark[data-status='invoiced'] { --uims-status-color: var(--uims-status-invoiced); }
+
+/* Money: owed is the figure to notice; nothing owed steps back. */
+.uims-money-owed { font-weight: 700; }
+.uims-money-none { color: var(--uims-ink-3); }
+
+/* An order's or customer's headline figures in a row, a soft rule below. On a phone they wrap
+   rather than squeeze, so a long amount never runs into the next one. */
+.uims-money-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--uims-rule-soft);
+}
+.uims-figure {
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ---------- lines: only ever below what they separate ---------- */
+/* Departure (user, 2026-11-24): no rule on top of tables, lists or section headings. */
+.mantine-Table-table,
+.mantine-DataList-root {
+  border-top: none;
+}
+.mantine-Table-thead .mantine-Table-tr {
+  border-bottom: 1px solid var(--uims-rule);
+}
+/* Rows: soft lines, so the ink rule under the column titles is the only strong line. */
+.mantine-Table-tbody .mantine-Table-tr,
+.mantine-datatable tbody tr td {
+  border-color: var(--uims-rule-soft);
+}
+/* Column titles: 13px bold in secondary ink, so the data leads, not the labels. */
+.mantine-Table-th,
+.mantine-datatable thead th {
+  font-size: 13px;
+  color: var(--uims-ink-2);
+}
+
+/* Section heading: a rule under it. */
+.uims-section {
+  border-bottom: 1px solid var(--mantine-color-black);
+  padding-bottom: var(--mantine-spacing-sm);
+}
+
+/* Clickable table rows (they open an order or a customer): the brand's hover is blue text. */
+.uims-clickable-rows tbody tr {
+  cursor: pointer;
+  transition: color var(--ink-fast) var(--ink-ease-out);
+}
+.uims-clickable-rows tbody tr:hover {
+  color: var(--mantine-color-blue-6);
+}
+
+/* mantine-datatable draws its own row backgrounds; keep rows flat like the brand Table. */
+.uims-clickable-rows .mantine-datatable-row,
+.uims-clickable-rows tbody tr:hover > td {
+  background: transparent;
+}
+
+/* The row's own link (the order number): reachable by Tab, but it looks like the rest of the
+   row, because a click anywhere on the row does the same thing. */
+.uims-row-link,
+.uims-row-link:hover {
+  color: inherit;
+  text-decoration: none;
+}
+/* The identifier in a list (order no., company): the row's own size and weight, figures aligned.
+   (Anchors default to 600 in the brand theme, set inline, so the links also pass fw={400}.) */
+.uims-row-link {
+  font-size: inherit;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A value in a row that does something of its own (filter by it, email it): plain text until
+   hovered, then underlined, so it reads as a separate target from the row. */
+.uims-cell-action {
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.uims-cell-action:hover {
+  text-decoration: underline;
+}
+.uims-cell-action:focus-visible {
+  outline: 2px solid var(--mantine-color-black);
+  outline-offset: 2px;
+}
+
+/* A sub-job row in a jobs table sits under its job. */
+.uims-subjob td:first-child {
+  padding-inline-start: var(--mantine-spacing-lg);
+}
+

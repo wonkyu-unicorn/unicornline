@@ -1,0 +1,3620 @@
+/* ======================================================================================
+   Ink UI: an interface drawn the way a print job is prepared and printed.
+   ======================================================================================
+
+   Where Paper UI is the paper itself (depth from shadow), Ink UI is what goes onto it: process
+   inks, hairline frames, flat tints, and the marks a printer and a layout program put around a
+   page (crop marks, registration targets, a colour bar, the slug, guides, selection handles).
+
+   The plate model:
+   - Paper (the stock) is white. A screen is a document page on a grey pasteboard.
+   - Frames: everything you fill in or press is drawn with a 1px hairline in black, square, like
+     a frame in a layout program. Nothing casts a shadow except things that float, and theirs is
+     a hard printed offset, never a blur.
+   - Process inks, each with one job:
+       Black (K)    everything: text, frames, a ticked box, the chosen option, the current page.
+       Cyan (C)     touch: focus, hover, a focused field's corners, a switch that is on.
+       Magenta (M)  problems: errors, late work (proofreading marks are magenta here).
+       Yellow (Y)   highlighter: a selected row, marked text, a warning.
+       Spot         solid black: the one main action on a screen.
+     The same jobs can be printed in Paper UI's colours instead (the Paper palette, below, and
+     the /ink default): ink, interactive blue, late red with rose stock, and process yellow.
+   - Containers (Card, Paper withBorder, Fieldset, EmptyState, .ink-frame) are registered frames:
+     a soft hairline with a black plus mark at each corner.
+   - Tints are flat: a percentage of an ink, printed solid. No state is ever shown with a
+     halftone or dot pattern (too hard to see and to read through). The only dots are the
+     loader's, which show activity, not a state.
+   - Motion is quiet: things are fed out of an edge, ink is stamped onto a box (Paper UI's
+     stamp), and nothing flashes or changes colour on its way. Under the pointer a button only
+     lightens (opacity).
+
+   How it is built (Mantine's own practice, mantine.dev/styles/styles-api):
+   - Real Mantine components, restyled through their static class names (.mantine-X-part), never
+     their hashed ones, and their state data attributes ([data-active], [data-checked],
+     [data-disabled], [data-error], [data-variant], [data-size]...).
+   - Mantine writes each component's colour variables (--button-bg, --checkbox-color...) inline
+     on its root, so on a root Ink sets the properties themselves; on a child it may redeclare a
+     variable.
+   - Variants are Mantine's: filled (the spot colour; color="black" for solid black), default (a
+     frame), outline (a frame), light (a flat tint), subtle and transparent (a bare label). Sizes
+     are Mantine's (xs–xl), at the brand's heights (44 / 52 / 56px).
+   - Colour for a notice, tag, icon or menu item comes from Ink's tone classes (ink-tone-k / -c /
+     -m / -y), since process inks are not theme colours. A Progress section or RingProgress takes
+     an ink directly: color="var(--ink-m)".
+
+   Switched on for the whole app by the ink-ui class on <body> (index.html), so dropdowns, menus
+   and dialogs Mantine draws outside the page are covered too. (The /paper screen swaps it for
+   paper-ui while it is open.) Timings are named in theme/motion.ts and arrive as
+   --ink-* and --paper-* variables (theme.ts). */
+
+/* ======================================================================================
+   Tokens
+   ====================================================================================== */
+:root,
+.ink-ui {
+  /* Inks */
+  --ink-k: #1b1a19;
+  --ink-c: #00aeef;
+  --ink-m: #ec008c;
+  --ink-y: #fff200;
+  --ink-spot: var(--ink-k);
+  --ink-paper: #ffffff;
+  --ink-board: #e2e2df;
+  /* Inks dark enough to set text in, or to draw a line that must be seen (3:1 or better). */
+  --ink-c-ui: #0090c8;
+  --ink-c-text: #006a92;
+  --ink-m-text: #b00068;
+  --ink-y-text: var(--ink-y-800);
+  /* Overprints, as on a colour bar: C+M, M+Y, C+Y. */
+  --ink-cm: #2e3192;
+  --ink-my: #ed1c24;
+  --ink-cy: #00a651;
+  /* Flat tints. */
+  --ink-k-5: color-mix(in srgb, var(--ink-k) 5%, var(--ink-paper));
+  --ink-k-10: color-mix(in srgb, var(--ink-k) 10%, var(--ink-paper));
+  --ink-k-16: color-mix(in srgb, var(--ink-k) 16%, var(--ink-paper));
+  --ink-k-30: color-mix(in srgb, var(--ink-k) 30%, var(--ink-paper));
+  --ink-c-15: color-mix(in srgb, var(--ink-c) 15%, var(--ink-paper));
+  --ink-m-10: color-mix(in srgb, var(--ink-m) 10%, var(--ink-paper));
+  --ink-y-40: var(--ink-y-200);
+  --ink-y-80: var(--ink-y-400);
+  /* Text on a colour is always a shade of that colour. Each ink has tints to print on (100, 200,
+     and 300 for a fill that must read as filled) and a deep shade to print with (900: a quarter
+     ink, the rest black). Any 900 on its own 100–300 is 5.6:1 or better, in both palettes. A
+     full-strength fill carries text only where its own 900 still reads on it (yellow), or in paper
+     on the black spot; every other coloured surface with words on it is a tint. */
+  --ink-c-100: color-mix(in srgb, var(--ink-c) 20%, var(--ink-paper));
+  --ink-c-200: color-mix(in srgb, var(--ink-c) 40%, var(--ink-paper));
+  --ink-c-300: color-mix(in srgb, var(--ink-c) 60%, var(--ink-paper));
+  --ink-c-900: color-mix(in srgb, var(--ink-c) 25%, #000);
+  --ink-m-100: color-mix(in srgb, var(--ink-m) 20%, var(--ink-paper));
+  --ink-m-200: color-mix(in srgb, var(--ink-m) 40%, var(--ink-paper));
+  --ink-m-300: color-mix(in srgb, var(--ink-m) 60%, var(--ink-paper));
+  --ink-m-900: color-mix(in srgb, var(--ink-m) 25%, #000);
+  --ink-spot-100: color-mix(in srgb, var(--ink-spot) 20%, var(--ink-paper));
+  --ink-spot-200: color-mix(in srgb, var(--ink-spot) 40%, var(--ink-paper));
+  --ink-spot-300: color-mix(in srgb, var(--ink-spot) 60%, var(--ink-paper));
+  --ink-spot-900: color-mix(in srgb, var(--ink-spot) 25%, #000);
+  --ink-ok-100: color-mix(in srgb, var(--ink-ok) 20%, var(--ink-paper));
+  --ink-ok-200: color-mix(in srgb, var(--ink-ok) 40%, var(--ink-paper));
+  --ink-ok-300: color-mix(in srgb, var(--ink-ok) 60%, var(--ink-paper));
+  --ink-ok-900: color-mix(in srgb, var(--ink-ok) 25%, #000);
+  --ink-status-open-100: color-mix(in srgb, var(--ink-status-open) 20%, var(--ink-paper));
+  --ink-status-open-200: color-mix(in srgb, var(--ink-status-open) 40%, var(--ink-paper));
+  --ink-status-open-300: color-mix(in srgb, var(--ink-status-open) 60%, var(--ink-paper));
+  --ink-status-open-900: color-mix(in srgb, var(--ink-status-open) 25%, #000);
+  --ink-status-shipped-100: color-mix(in srgb, var(--ink-status-shipped) 20%, var(--ink-paper));
+  --ink-status-shipped-200: color-mix(in srgb, var(--ink-status-shipped) 40%, var(--ink-paper));
+  --ink-status-shipped-300: color-mix(in srgb, var(--ink-status-shipped) 60%, var(--ink-paper));
+  --ink-status-shipped-900: color-mix(in srgb, var(--ink-status-shipped) 25%, #000);
+  --ink-k-100: var(--ink-k-10);
+  --ink-k-200: var(--ink-k-16);
+  --ink-k-300: var(--ink-k-30);
+  --ink-k-900: var(--ink-k);
+  /* Process yellow's scale, the same in both palettes. 50–400 are tints (yellow on paper), 500 is
+     the ink itself, 600–900 are shades (yellow with black). Yellow is too light to be seen as a
+     line or read as text below 700: 700 is the lightest line (3.8:1), 800 the lightest text
+     (5.4:1), 900 for small text (11:1). */
+  --ink-y-50: color-mix(in srgb, var(--ink-y) 10%, var(--ink-paper));
+  --ink-y-100: color-mix(in srgb, var(--ink-y) 20%, var(--ink-paper));
+  --ink-y-200: color-mix(in srgb, var(--ink-y) 40%, var(--ink-paper));
+  --ink-y-300: color-mix(in srgb, var(--ink-y) 60%, var(--ink-paper));
+  --ink-y-400: color-mix(in srgb, var(--ink-y) 80%, var(--ink-paper));
+  --ink-y-500: var(--ink-y);
+  --ink-y-600: color-mix(in srgb, var(--ink-y) 85%, #000);
+  --ink-y-700: color-mix(in srgb, var(--ink-y) 55%, #000);
+  --ink-y-800: color-mix(in srgb, var(--ink-y) 45%, #000);
+  --ink-y-900: color-mix(in srgb, var(--ink-y) 25%, #000);
+  /* Text steps: everything, secondary, nothing to see (19:1, 7.6:1, 4.8:1 on paper). */
+  --ink-text: var(--ink-k);
+  --ink-text-2: #55534f;
+  --ink-text-3: #75736e;
+  /* Guides, in a layout program's colours. */
+  --ink-guide-margin: #d43bd4;
+  --ink-guide-column: #7a5cff;
+  --ink-guide-bleed: #ff3b30;
+  /* Lines */
+  --ink-hair: 1px;
+  --ink-rule: var(--ink-hair) solid var(--ink-k);
+  --ink-rule-soft: var(--ink-hair) solid var(--ink-k-16);
+  --uims-rule-soft: var(--ink-k-16);
+  /* A sheet's faint edge, the dimming under a modal, and the paper over a busy part. */
+  --ink-edge: rgb(27 26 25 / 0.12);
+  --ink-scrim: rgb(27 26 25 / 0.35);
+  --ink-veil: rgb(255 255 255 / 0.85);
+  /* Type */
+  --ink-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+  /* Focus: a 2px cyan ring, 2px out. */
+  --ink-focus: 2px solid var(--ink-c-ui);
+  /* A floating thing's printed shadow: a hard offset in the same black as its frame. */
+  --ink-float-shadow: 4px 4px 0 var(--ink-k);
+  /* A dropdown's shadow: only along its bottom, 4px deep, stopping 4px short of each corner (a
+     shadow 8px down, drawn 4px smaller all round). */
+  --ink-drop-shadow: 0 8px 0 -4px var(--ink-k);
+  /* Order status swatches (the Paper palette swaps these for the app's status colours). */
+  --ink-status-open: var(--ink-y);
+  --ink-status-shipped: var(--ink-c);
+  /* A field that checks out: the C+Y overprint, deepened to be seen as a line and read as text. */
+  --ink-ok: #00873e;
+  --ink-ok-text: #006b31;
+}
+
+/* The Paper palette: Ink UI printed in Paper UI's colours (paper.css and uims.css) instead of
+   process inks. Each ink keeps its job; only its colour changes. Black is the app's ink, cyan
+   becomes the interactive blue, magenta the late red with rose stock, yellow stays process
+   yellow (with its scale), and the pasteboard Paper's desk. Status marks: open in process
+   yellow, shipped in the app's green, late in its red. The app's palette: set on <body> in
+   index.html (data-ink-palette); the /ink screen's Inks switch flips it to compare. */
+body.ink-ui[data-ink-palette='paper'] {
+  --ink-k: #0b0b0b;
+  --ink-c: var(--mantine-color-blue-6);
+  --ink-c-ui: var(--mantine-color-blue-6);
+  --ink-c-text: var(--mantine-color-blue-7);
+  --ink-c-15: var(--mantine-color-blue-0);
+  --ink-m: var(--uims-late);
+  --ink-m-text: var(--paper-danger-700);
+  --ink-m-10: var(--paper-danger-100);
+  --ink-cm: var(--paper-info-400);
+  --ink-my: var(--paper-danger-400);
+  --ink-cy: var(--paper-success-400);
+  --ink-board: var(--paper-desk);
+  --ink-text-2: #4a4f55;
+  --ink-text-3: #6b7178;
+  --ink-status-open: var(--ink-y);
+  --ink-status-shipped: var(--uims-status-shipped);
+  --ink-ok: var(--uims-status-shipped);
+  --ink-ok-text: var(--paper-success-700);
+}
+
+/* Ink's tones, for notices, messages, tags, icons and menu items: the ink, two tints of it to
+   print on (tint, wash) and its deep shade to print with (text). ink-tone-ok is a success. */
+.ink-tone-k {
+  --ink-tone: var(--ink-k);
+  --ink-tone-tint: var(--ink-k-100);
+  --ink-tone-wash: var(--ink-k-200);
+  --ink-tone-text: var(--ink-k-900);
+}
+.ink-tone-c {
+  --ink-tone: var(--ink-c);
+  --ink-tone-tint: var(--ink-c-100);
+  --ink-tone-wash: var(--ink-c-200);
+  --ink-tone-text: var(--ink-c-900);
+}
+.ink-tone-m {
+  --ink-tone: var(--ink-m);
+  --ink-tone-tint: var(--ink-m-100);
+  --ink-tone-wash: var(--ink-m-200);
+  --ink-tone-text: var(--ink-m-900);
+}
+.ink-tone-y {
+  --ink-tone: var(--ink-y);
+  --ink-tone-tint: var(--ink-y-100);
+  --ink-tone-wash: var(--ink-y-200);
+  --ink-tone-text: var(--ink-y-900);
+}
+.ink-tone-ok {
+  --ink-tone: var(--ink-ok);
+  --ink-tone-tint: var(--ink-ok-100);
+  --ink-tone-wash: var(--ink-ok-200);
+  --ink-tone-text: var(--ink-ok-900);
+}
+
+/* ======================================================================================
+   Base
+   ====================================================================================== */
+body.ink-ui {
+  /* Mantine's own text colours, pointed at Ink's steps for everything under <body>. */
+  --mantine-color-text: var(--ink-text);
+  --mantine-color-dimmed: var(--ink-text-2);
+  /* Placeholders Mantine draws as text (date pickers, Input.Placeholder) as well as real ones. */
+  --mantine-color-placeholder: var(--ink-text-3);
+  --mantine-color-body: var(--ink-paper);
+  background: var(--ink-paper);
+  color: var(--ink-text);
+}
+/* One focus ring for everything that takes the keyboard; fields mark their four corners instead. */
+.ink-ui :focus-visible {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-ui ::selection {
+  background: var(--ink-y-400);
+  color: var(--ink-y-900);
+}
+
+/* ======================================================================================
+   The workspace: pasteboard, pages panel, document pages with printer's marks
+   ====================================================================================== */
+.ink-workspace {
+  min-height: 100dvh;
+  background: var(--ink-board);
+}
+
+/* The application bar: the document's tab and the View settings. */
+.ink-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--ink-board);
+  border-bottom: var(--ink-rule-soft);
+}
+.ink-appbar-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+@media (min-width: 48em) {
+  .ink-appbar-inner {
+    padding-inline: 32px;
+  }
+}
+.ink-doc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--ink-paper);
+  border: var(--ink-rule);
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Pages panel on the left (lg and up), the pages to its right. */
+.ink-layout {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 16px 96px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+@media (min-width: 48em) {
+  .ink-layout {
+    padding-inline: 32px;
+  }
+}
+@media (min-width: 64em) {
+  .ink-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 72px;
+  }
+}
+.ink-pages-panel {
+  display: none;
+}
+@media (min-width: 64em) {
+  .ink-pages-panel {
+    display: block;
+    position: sticky;
+    top: 72px;
+    align-self: start;
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    padding-top: 72px;
+  }
+}
+.ink-pages-panel-title {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: var(--ink-rule);
+}
+@media (min-width: 64em) {
+  .ink-page-jump {
+    display: none;
+  }
+}
+
+/* The document pages, one under another, far enough apart for their marks. */
+.ink-spread {
+  display: flex;
+  flex-direction: column;
+  gap: 120px;
+  padding-top: 72px;
+  min-width: 0;
+}
+@media (max-width: 47.99em) {
+  .ink-spread {
+    gap: 88px;
+    padding-top: 48px;
+  }
+}
+.ink-page {
+  position: relative;
+  background: var(--ink-paper);
+  padding: 56px 64px 64px;
+  outline: var(--ink-hair) solid var(--ink-edge);
+  scroll-margin-top: 112px;
+}
+@media (max-width: 47.99em) {
+  .ink-page {
+    padding: 32px 20px 40px;
+  }
+}
+
+/* Crop marks: hairlines in registration black, in line with the trim, standing off each corner
+   by the bleed so they never print on the page. */
+.ink-crop {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ink-crop::before,
+.ink-crop::after {
+  content: '';
+  position: absolute;
+  background: var(--ink-k);
+}
+.ink-crop::before {
+  width: 24px;
+  height: var(--ink-hair);
+}
+.ink-crop::after {
+  width: var(--ink-hair);
+  height: 24px;
+}
+.ink-crop[data-corner='tl'] {
+  left: 0;
+  top: 0;
+}
+.ink-crop[data-corner='tl']::before {
+  right: 12px;
+  top: 0;
+}
+.ink-crop[data-corner='tl']::after {
+  left: 0;
+  bottom: 12px;
+}
+.ink-crop[data-corner='tr'] {
+  right: 0;
+  top: 0;
+}
+.ink-crop[data-corner='tr']::before {
+  left: 12px;
+  top: 0;
+}
+.ink-crop[data-corner='tr']::after {
+  right: 0;
+  bottom: 12px;
+}
+.ink-crop[data-corner='bl'] {
+  left: 0;
+  bottom: 0;
+}
+.ink-crop[data-corner='bl']::before {
+  right: 12px;
+  bottom: 0;
+}
+.ink-crop[data-corner='bl']::after {
+  left: 0;
+  top: 12px;
+}
+.ink-crop[data-corner='br'] {
+  right: 0;
+  bottom: 0;
+}
+.ink-crop[data-corner='br']::before {
+  left: 12px;
+  bottom: 0;
+}
+.ink-crop[data-corner='br']::after {
+  right: 0;
+  top: 12px;
+}
+@media (max-width: 47.99em) {
+  .ink-crop::before {
+    width: 12px;
+  }
+  .ink-crop::after {
+    height: 12px;
+  }
+  .ink-crop[data-corner='tl']::before,
+  .ink-crop[data-corner='bl']::before {
+    right: 4px;
+  }
+  .ink-crop[data-corner='tr']::before,
+  .ink-crop[data-corner='br']::before {
+    left: 4px;
+  }
+  .ink-crop[data-corner='tl']::after,
+  .ink-crop[data-corner='tr']::after {
+    bottom: 4px;
+  }
+  .ink-crop[data-corner='bl']::after,
+  .ink-crop[data-corner='br']::after {
+    top: 4px;
+  }
+}
+
+/* Registration targets, centred on each edge outside the trim (left and right only where the
+   pasteboard has room). */
+.ink-reg {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-k);
+  pointer-events: none;
+}
+.ink-reg[data-edge='top'] {
+  top: -44px;
+  left: calc(50% - 10px);
+}
+.ink-reg[data-edge='bottom'] {
+  bottom: -44px;
+  left: calc(50% - 10px);
+}
+.ink-reg[data-edge='left'] {
+  left: -44px;
+  top: calc(50% - 10px);
+}
+.ink-reg[data-edge='right'] {
+  right: -44px;
+  top: calc(50% - 10px);
+}
+@media (max-width: 79.99em) {
+  .ink-reg[data-edge='left'],
+  .ink-reg[data-edge='right'] {
+    display: none;
+  }
+}
+
+/* The colour bar: solids, black tints and overprints, above the top right of the trim. */
+.ink-colorbar {
+  position: absolute;
+  right: 40px;
+  top: -40px;
+  display: flex;
+  pointer-events: none;
+}
+.ink-colorbar > span {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 47.99em) {
+  .ink-colorbar {
+    display: none;
+  }
+}
+
+/* The slug: the job's details below the trim. */
+.ink-slug {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -36px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+  pointer-events: none;
+}
+@media (max-width: 47.99em) {
+  .ink-slug > :nth-child(n + 3) {
+    display: none;
+  }
+}
+.ink-workspace:not([data-marks]) :is(.ink-crop, .ink-reg, .ink-colorbar, .ink-slug) {
+  display: none;
+}
+
+/* Guides (View > Guides): bleed in red, margins in magenta, columns in violet. Drawn over the
+   content, as a layout program does, and never in the pointer's way. */
+.ink-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  display: none;
+}
+.ink-workspace[data-guides] .ink-guides {
+  display: block;
+}
+.ink-guides::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border: var(--ink-hair) solid var(--ink-guide-bleed);
+}
+.ink-guides-margin {
+  position: absolute;
+  inset: 56px 64px 64px;
+  border: var(--ink-hair) solid var(--ink-guide-margin);
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  column-gap: 24px;
+}
+.ink-guides-margin > span {
+  border-inline: var(--ink-hair) solid color-mix(in srgb, var(--ink-guide-column) 55%, transparent);
+}
+@media (max-width: 47.99em) {
+  .ink-guides-margin {
+    inset: 32px 20px 40px;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 16px;
+  }
+  .ink-guides-margin > span:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* ---------- the reference's own type ---------- */
+.ink-display {
+  font-family: var(--mantine-font-family-headings);
+  font-stretch: 62.5%;
+  font-weight: 800;
+  font-size: clamp(56px, 9vw, 112px);
+  line-height: 0.85;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.ink-mono {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+}
+/* A chapter (one page): its folio and title. */
+.ink-chapter-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.ink-folio {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-m-text);
+}
+.ink-chapter-title {
+  font-family: var(--mantine-font-family-headings);
+  font-stretch: 62.5%;
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 0.95;
+  margin: 0;
+}
+
+/* A component's entry: a paragraph rule above, its name, the Mantine component(s) it is, a line
+   or two on when to use it, then a specimen. */
+.ink-spec {
+  border-top: var(--ink-rule);
+  padding-top: 12px;
+  min-width: 0;
+}
+.ink-spec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+}
+.ink-spec-title {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+  margin: 0;
+}
+.ink-spec-api {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+.ink-spec-note {
+  max-width: 68ch;
+  color: var(--ink-text-2);
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+.ink-spec-note b {
+  color: var(--ink-k);
+}
+/* The specimen: a registered frame (below) around a component on show. */
+.ink-specimen {
+  padding: 24px;
+  min-width: 0;
+}
+@media (max-width: 47.99em) {
+  .ink-specimen {
+    padding: 16px;
+  }
+}
+/* The registered frame: a soft hairline with a black plus mark at each corner, the way a
+   layout program marks a placed frame. It is how Ink draws a container on the page: the
+   specimen, Card, Paper withBorder, Fieldset and EmptyState, and ink-frame for anything else.
+   Things that float (menus, dialogs) keep a black frame and a printed shadow instead. */
+.ink-specimen,
+.ink-frame,
+.ink-ui
+  :is(.mantine-Card-root, .mantine-Paper-root[data-with-border], .mantine-Fieldset-root, .mantine-EmptyState-root) {
+  position: relative;
+  border: var(--ink-rule-soft);
+}
+.ink-ui .mantine-Card-root {
+  /* Mantine clips a card for rounded images; Ink's corners are square, and the marks sit outside. */
+  overflow: visible;
+}
+.ink-specimen::before,
+.ink-frame::before,
+.ink-ui
+  :is(
+    .mantine-Card-root,
+    .mantine-Paper-root[data-with-border],
+    .mantine-Fieldset-root,
+    .mantine-EmptyState-root
+  )::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  --t: linear-gradient(var(--ink-k), var(--ink-k));
+  background:
+    var(--t) left 0 top 3px / 7px 1px no-repeat,
+    var(--t) left 3px top 0 / 1px 7px no-repeat,
+    var(--t) right 0 top 3px / 7px 1px no-repeat,
+    var(--t) right 3px top 0 / 1px 7px no-repeat,
+    var(--t) left 0 bottom 3px / 7px 1px no-repeat,
+    var(--t) left 3px bottom 0 / 1px 7px no-repeat,
+    var(--t) right 0 bottom 3px / 7px 1px no-repeat,
+    var(--t) right 3px bottom 0 / 1px 7px no-repeat;
+}
+.ink-state-label {
+  display: block;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+  margin-bottom: 6px;
+}
+
+/* Swatches, tints and scales (the Foundations page). */
+.ink-swatch-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: var(--ink-rule-soft);
+}
+.ink-swatch-chip {
+  width: 32px;
+  height: 32px;
+  outline: var(--ink-hair) solid var(--ink-k);
+  outline-offset: -1px;
+}
+.ink-tints {
+  display: grid;
+  grid-template-columns: 64px repeat(5, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.ink-tints > span:not(:first-child) {
+  height: 40px;
+  outline: var(--ink-hair) solid var(--ink-k-30);
+  outline-offset: -1px;
+}
+.ink-scale-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: var(--ink-rule-soft);
+}
+.ink-scale-bar {
+  height: 12px;
+  background: var(--ink-k);
+}
+
+/* ======================================================================================
+   Buttons: Button, ActionIcon, CloseButton, Toggle, Button.Group, CopyButton, FileButton
+   ====================================================================================== */
+/* Frames. Hover and press never change a colour (the brand rule); the button moves instead
+   (Paper UI's slip, below). */
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-Toggle-root) {
+  border-radius: 0;
+  border: var(--ink-rule);
+  box-shadow: none;
+  transition:
+    opacity var(--paper-snap) ease-out,
+    color var(--paper-snap) ease-out;
+}
+.ink-ui .mantine-Toggle-root:where(:not(:disabled, [data-disabled])):active {
+  opacity: 0.65;
+  transform: none;
+}
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root):focus-visible {
+  outline-offset: 3px;
+}
+/* Paper UI's button, square: a slip of card on the sheet. A highlight along its top edge
+   (--paper-shine), a faint sheen over its colour, and Paper's soft raised shadow. Under the
+   pointer it stays put. Pressed, or focused from the keyboard, it is pressed into the sheet: the
+   raised shadow gives way to Paper's inset one, the shine and sheen go, and it sits 1px lower.
+   (A mouse click doesn't leave it focus-visible, so it comes back up when let go.) The shadows are paper.css's tokens (--paper-slip-*), which are set on :root, so they
+   work under Ink. Every state uses the same nine shadow layers, so they ease into each other. */
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root) {
+  --paper-button-shadow: var(--paper-shine), var(--paper-slip-shadow), var(--paper-press-off);
+  --paper-sheen-opacity: 1;
+  position: relative;
+  isolation: isolate;
+  box-shadow: var(--paper-button-shadow);
+  transition:
+    color var(--paper-move) ease-out,
+    box-shadow var(--paper-move) ease-out,
+    transform var(--paper-move) ease-out,
+    opacity var(--paper-move) ease-out;
+}
+/* The sheen: above the button's colour, below its label. */
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--paper-sheen);
+  opacity: var(--paper-sheen-opacity);
+  pointer-events: none;
+  transition: opacity var(--paper-move) ease-out;
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root):where(
+    :not(:disabled, [data-disabled], [data-loading], [data-variant='subtle'], [data-variant='transparent'])
+  ):is(:active, :focus-visible) {
+  --paper-button-shadow: var(--paper-shine-off), var(--paper-slip-off), var(--paper-press-shadow);
+  --paper-sheen-opacity: 0;
+  transform: translateY(1px);
+}
+/* Bare labels (subtle, transparent) are printed, not cut out; a disabled button is glued flat. */
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root):is(
+    [data-variant='subtle'],
+    [data-variant='transparent'],
+    :disabled,
+    [data-disabled]
+  ) {
+  --paper-button-shadow: var(--paper-shine-off), var(--paper-slip-off), var(--paper-press-off);
+  --paper-sheen-opacity: 0;
+  transform: none;
+}
+/* filled: solid ink in Mantine's colour. Orange (the default) is the spot colour for the one main
+   action, with a black label; color="black" is solid black with a paper label. */
+.ink-ui .mantine-Button-root[data-variant='filled'],
+.ink-ui .mantine-Button-root[data-variant='filled']:hover {
+  background: var(--button-bg);
+  border-color: var(--button-bg);
+  color: var(--button-color);
+}
+.ink-ui .mantine-ActionIcon-root[data-variant='filled'],
+.ink-ui .mantine-ActionIcon-root[data-variant='filled']:hover {
+  background: var(--ai-bg);
+  border-color: var(--ai-bg);
+  color: var(--ai-color);
+}
+/* The brand theme's primary orange marks the one main action; Ink prints it in the spot colour,
+   solid black with a paper label. (The brand theme writes the orange as a hex,
+   unicorn-graphics/theme.ts; Mantine's own orange is a variable. Both are matched.) */
+.ink-ui
+  .mantine-Button-root[data-variant='filled']:is(
+    [style*='--button-bg: var(--mantine-color-orange'],
+    [style*='--button-bg: #ff6616' i]
+  ),
+.ink-ui
+  .mantine-ActionIcon-root[data-variant='filled']:is(
+    [style*='--ai-bg: var(--mantine-color-orange'],
+    [style*='--ai-bg: #ff6616' i]
+  ) {
+  background: var(--ink-spot);
+  border-color: var(--ink-spot);
+  color: var(--ink-paper);
+}
+/* A button given a colour (Mantine's color prop, or a tone class) prints in that colour's tint
+   with its words, icon and frame in the colour's own deep shade: filled on the 300 tint, light on
+   the 100. Black (the spot, and every button with no colour) keeps a full-strength fill with a
+   paper label. */
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='filled']:is(
+    [style*='--mantine-color-blue'],
+    [style*='--mantine-color-cyan'],
+    [style*='--mantine-color-indigo'],
+    .ink-tone-c
+  ) {
+  background: var(--ink-c-300);
+  border-color: var(--ink-c-900);
+  color: var(--ink-c-900);
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='light']:is(
+    [style*='--mantine-color-blue'],
+    [style*='--mantine-color-cyan'],
+    [style*='--mantine-color-indigo'],
+    .ink-tone-c
+  ) {
+  background: var(--ink-c-100);
+  border-color: var(--ink-c-100);
+  color: var(--ink-c-900);
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='filled']:is(
+    [style*='--mantine-color-red'],
+    [style*='--mantine-color-pink'],
+    .ink-tone-m
+  ) {
+  background: var(--ink-m-300);
+  border-color: var(--ink-m-900);
+  color: var(--ink-m-900);
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='light']:is(
+    [style*='--mantine-color-red'],
+    [style*='--mantine-color-pink'],
+    .ink-tone-m
+  ) {
+  background: var(--ink-m-100);
+  border-color: var(--ink-m-100);
+  color: var(--ink-m-900);
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='filled']:is(
+    [style*='--mantine-color-yellow'],
+    .ink-tone-y
+  ) {
+  background: var(--ink-y-300);
+  border-color: var(--ink-y-900);
+  color: var(--ink-y-900);
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='light']:is(
+    [style*='--mantine-color-yellow'],
+    .ink-tone-y
+  ) {
+  background: var(--ink-y-100);
+  border-color: var(--ink-y-100);
+  color: var(--ink-y-900);
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='filled']:is(
+    [style*='--mantine-color-green'],
+    [style*='--mantine-color-teal'],
+    [style*='--mantine-color-lime'],
+    .ink-tone-ok
+  ) {
+  background: var(--ink-ok-300);
+  border-color: var(--ink-ok-900);
+  color: var(--ink-ok-900);
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant][data-variant='light']:is(
+    [style*='--mantine-color-green'],
+    [style*='--mantine-color-teal'],
+    [style*='--mantine-color-lime'],
+    .ink-tone-ok
+  ) {
+  background: var(--ink-ok-100);
+  border-color: var(--ink-ok-100);
+  color: var(--ink-ok-900);
+}
+/* default and outline: solid too, in black with a paper label. */
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root):is(
+    [data-variant='default'],
+    [data-variant='outline'],
+    [data-variant='gradient'],
+    [data-variant='white']
+  ),
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root):is(
+    [data-variant='default'],
+    [data-variant='outline'],
+    [data-variant='gradient'],
+    [data-variant='white']
+  ):hover {
+  background: var(--ink-k);
+  color: var(--ink-paper);
+  border-width: var(--ink-hair);
+  border-color: var(--ink-k);
+}
+/* light: a flat 10% tint of black, no frame. */
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant='light'],
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant='light']:hover {
+  background: var(--ink-k-10);
+  border-color: var(--ink-k-10);
+  color: var(--ink-k);
+}
+/* subtle and transparent: a bare label, with a button's padding and no underline (only links are
+   underlined). Under the pointer a subtle button's words turn cyan. */
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root):is([data-variant='subtle'], [data-variant='transparent']),
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root):is([data-variant='subtle'], [data-variant='transparent']):hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-k);
+  box-shadow: none;
+}
+.ink-ui .mantine-Button-root[data-variant='subtle']:hover:not(:disabled, [data-disabled]) {
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-ActionIcon-root[data-variant='subtle']:hover:not(:disabled, [data-disabled]) {
+  color: var(--ink-c-text);
+}
+/* Disabled: a flat 5% black, a light frame, light text. Nothing lightens under the pointer. */
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-Toggle-root):is(:disabled, [data-disabled]),
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-Toggle-root):is(:disabled, [data-disabled]):hover {
+  opacity: 1;
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  color: var(--ink-text-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.ink-ui
+  :is(.mantine-Button-root, .mantine-ActionIcon-root):is([data-variant='subtle'], [data-variant='transparent']):is(
+    :disabled,
+    [data-disabled]
+  ) {
+  background: transparent;
+  border-color: transparent;
+}
+/* Loading: the button keeps its fill while the loader prints over the label. */
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-loading] {
+  opacity: 1;
+  cursor: progress;
+}
+.ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-loading]::before {
+  display: none;
+}
+/* Button.Group and ActionIcon.Group: frames share their edges (no doubled hairlines), across or
+   down. The frame under the pointer or focused comes to the front so its whole edge shows. */
+.ink-ui :is(.mantine-ButtonGroup-group, .mantine-ActionIconGroup-group):not([data-orientation='vertical']) > * + * {
+  margin-inline-start: calc(var(--ink-hair) * -1);
+}
+.ink-ui :is(.mantine-ButtonGroup-group, .mantine-ActionIconGroup-group)[data-orientation='vertical'] > * + * {
+  margin-block-start: calc(var(--ink-hair) * -1);
+}
+.ink-ui :is(.mantine-ButtonGroup-group, .mantine-ActionIconGroup-group) > :is(:hover, :focus-visible) {
+  position: relative;
+  z-index: 1;
+}
+/* CloseButton: a bare cross; under the pointer, a cyan frame. (A field's clear button is a
+   CloseButton that Mantine names InputClearButton, so it is named too.) */
+.ink-ui :is(.mantine-CloseButton-root, .mantine-InputClearButton-root) {
+  border-radius: 0;
+  border: var(--ink-hair) solid transparent;
+  background: transparent;
+  color: var(--ink-k);
+  box-shadow: none;
+}
+/* Its cross is Lucide's X (inkTheme.ts), the same one as everywhere else, drawn at the size Mantine
+   gives its own (--cb-icon-size). */
+.ink-ui :is(.mantine-CloseButton-root, .mantine-InputClearButton-root) > svg {
+  width: var(--cb-icon-size, 70%);
+  height: var(--cb-icon-size, 70%);
+}
+.ink-ui :is(.mantine-CloseButton-root, .mantine-InputClearButton-root):hover {
+  background: transparent;
+  border-color: var(--ink-c-ui);
+  color: var(--ink-c-text);
+}
+/* Toggle: a frame that is printed solid black while on. */
+.ink-ui .mantine-Toggle-root,
+.ink-ui .mantine-Toggle-root:hover {
+  background: var(--ink-paper);
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Toggle-root[data-active],
+.ink-ui .mantine-Toggle-root[data-active]:hover {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+
+/* ======================================================================================
+   Inputs: text frames
+   ====================================================================================== */
+.ink-ui .mantine-Input-input {
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+  box-shadow: none;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Input-input::placeholder {
+  color: var(--ink-text-3);
+}
+.ink-ui .mantine-Input-wrapper {
+  position: relative;
+}
+/* A field's state, set on its wrapper: the colour of its frame and corner squares (--ink-field),
+   and, for a state that says something, a marker on the bottom-right corner: a solid square in
+   the state's ink with a mark knocked out of it that says what the state is.
+     focused   no state: cyan, no marker (it is only selected)
+     error     magenta, ! (something is wrong)                     Mantine's error prop
+     warning   yellow, ? (a proofreader's query: worth a look)     ink-state-warning on the root
+     valid     green (the C+Y overprint), a tick (checked, fine)   ink-state-valid on the root
+   The marker stays while the state does; the corner squares show only while focused. */
+.ink-ui .mantine-Input-wrapper {
+  --ink-field: var(--ink-c-ui);
+}
+/* Rules drawn inside a field (a filter's label, NumberInput's steppers) are always the colour of
+   the field's own frame: black at rest, the field's colour while focused, open or in a state,
+   light while disabled (--ink-field-line, set on the wrapper so its insides can use it). */
+.ink-ui .mantine-Input-wrapper {
+  --ink-field-line: var(--ink-k);
+}
+.ink-ui
+  .mantine-Input-wrapper:is(
+    :focus-within,
+    :has(> .mantine-Input-input:is([data-expanded], [aria-expanded='true'], [data-error]))
+  ),
+.ink-ui :is(.ink-state-warning, .ink-state-valid) .mantine-Input-wrapper {
+  --ink-field-line: var(--ink-field);
+}
+.ink-ui .mantine-Input-wrapper:has(> .mantine-Input-input:is(:disabled, [data-disabled])) {
+  --ink-field-line: var(--ink-k-30);
+}
+.ink-ui .mantine-Input-wrapper:has(> .mantine-Input-input[data-error]) {
+  --ink-field: var(--ink-m);
+  --ink-field-mark: var(--ink-m-200);
+  --ink-field-mark-ink: var(--ink-m-900);
+  --ink-field-icon: '!';
+}
+.ink-ui .ink-state-warning .mantine-Input-wrapper:not(:has(> .mantine-Input-input[data-error])) {
+  --ink-field: var(--ink-y-text);
+  --ink-field-mark: var(--ink-y);
+  --ink-field-mark-ink: var(--ink-y-900);
+  --ink-field-icon: '?';
+}
+.ink-ui .ink-state-valid .mantine-Input-wrapper:not(:has(> .mantine-Input-input[data-error])) {
+  --ink-field: var(--ink-ok);
+  --ink-field-mark: var(--ink-ok-200);
+  --ink-field-mark-ink: var(--ink-ok-900);
+  --ink-field-icon: '\2713';
+}
+/* The frame takes the state's ink; with no state it turns cyan. The cyan frame and the corner
+   squares show while the field is focused, or while its dropdown is open (a date picker moves
+   focus into its calendar, but the field is still the one in use). */
+.ink-ui .mantine-Input-input:focus,
+.ink-ui .mantine-Input-input:focus-within,
+.ink-ui .mantine-Input-input:is([data-expanded], [aria-expanded='true']),
+.ink-ui .mantine-Input-wrapper:focus-within .mantine-Input-input,
+.ink-ui .mantine-Input-wrapper:has(> .mantine-Input-input[data-error]) .mantine-Input-input,
+.ink-ui :is(.ink-state-warning, .ink-state-valid) .mantine-Input-input {
+  border-color: var(--ink-field);
+  color: var(--ink-k);
+  outline: none;
+  box-shadow: none;
+}
+.ink-ui .mantine-Input-input:focus-visible {
+  outline: none;
+}
+/* (uims.css rings a focused field with an error in black, inside the frame; Ink's frame is the
+   error's own colour, so the ring is taken off.) */
+.ink-ui .mantine-Input-wrapper:focus-within .mantine-Input-input[data-error] {
+  box-shadow: none;
+}
+/* Focused: a solid square on each of the frame's four corners, centred on the frame line. */
+.ink-ui .mantine-Input-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--paper-snap) ease-out;
+  --h: linear-gradient(var(--ink-field), var(--ink-field));
+  background:
+    var(--h) left top / 5px 5px no-repeat,
+    var(--h) right top / 5px 5px no-repeat,
+    var(--h) left bottom / 5px 5px no-repeat,
+    var(--h) right bottom / 5px 5px no-repeat;
+}
+.ink-ui .mantine-Input-wrapper:focus-within::after,
+.ink-ui .mantine-Input-wrapper:has(> .mantine-Input-input:is([data-expanded], [aria-expanded='true']))::after {
+  opacity: 1;
+}
+/* The state's marker, over the bottom-right corner square. Its mark is hidden from assistive
+   tech ("/ ''"): the message under the field says it in words. */
+.ink-ui .mantine-Input-wrapper:has(> .mantine-Input-input[data-error])::before,
+.ink-ui :is(.ink-state-warning, .ink-state-valid) .mantine-Input-wrapper::before {
+  content: var(--ink-field-icon) / '';
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--ink-field-mark);
+  box-shadow: 0 0 0 var(--ink-hair) var(--ink-field);
+  color: var(--ink-field-mark-ink);
+  font: 800 10px/1 var(--ink-mono);
+  pointer-events: none;
+}
+/* The message under a warning or valid field (its description) is set in the state's text ink. */
+.ink-ui .ink-state-warning .mantine-InputWrapper-description {
+  color: var(--ink-y-text);
+}
+.ink-ui .ink-state-valid .mantine-InputWrapper-description {
+  color: var(--ink-ok-text);
+}
+.ink-ui .mantine-InputWrapper-error {
+  color: var(--ink-m-text);
+}
+/* Disabled: flat 5% black, a light frame, light text. Read-only: the frame stays black and
+   shows no corners (it can be focused and copied, not edited). A Select that can't be typed in
+   is a read-only input too, but it opens a list (aria-haspopup), so it is left a normal field. */
+.ink-ui .mantine-Input-input:is(:disabled, [data-disabled]) {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  color: var(--ink-text-3);
+  opacity: 1;
+}
+.ink-ui .mantine-Input-wrapper:has(> input.mantine-Input-input:read-only:not([aria-haspopup]))::after {
+  display: none;
+}
+.ink-ui .mantine-Input-wrapper:has(> input.mantine-Input-input:read-only:not([aria-haspopup])) .mantine-Input-input {
+  border-color: var(--ink-k);
+  border-style: dashed;
+}
+.ink-ui .mantine-InputWrapper-label {
+  font-weight: 700;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-InputWrapper-required {
+  color: var(--ink-m-text);
+}
+.ink-ui .mantine-InputWrapper-description {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+.ink-ui .mantine-Input-section {
+  color: var(--ink-text-2);
+}
+/* A click anywhere on a field reaches the field (so a select, picker or date field opens wherever
+   it is clicked): its sections let clicks through, except the real controls in them (a clear
+   button, NumberInput's steppers, PasswordInput's eye). Mantine makes a clearable field's whole
+   right section catch clicks, which left the chevron beside the clear button dead. */
+.ink-ui .mantine-Input-section {
+  pointer-events: none;
+}
+.ink-ui .mantine-Input-section :is(button, a, input, [role='button']) {
+  pointer-events: auto;
+}
+/* NumberInput's steppers: two halves behind a rule in the colour of the field's frame. The rule
+   is the controls' own hairline; Mantine also rules the left of each stepper, which doubled it
+   into a heavier, darker line than the frame, so that one is taken off. */
+.ink-ui .mantine-NumberInput-controls {
+  border-inline-start: var(--ink-hair) solid var(--ink-field-line, var(--ink-k));
+}
+.ink-ui .mantine-NumberInput-control {
+  border-radius: 0;
+  color: var(--ink-k);
+  border-color: var(--ink-field-line, var(--ink-k));
+  border-inline-start: 0;
+}
+.ink-ui .mantine-NumberInput-control:hover {
+  background: transparent;
+  color: var(--ink-c-text);
+}
+/* PasswordInput's show / hide: a bare control, cyan under the pointer. */
+.ink-ui .mantine-PasswordInput-visibilityToggle {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-PasswordInput-visibilityToggle:hover {
+  background: transparent;
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-PasswordInput-innerInput {
+  color: var(--ink-k);
+}
+/* PinInput: a row of single-character frames, set in mono. */
+.ink-ui .mantine-PinInput-input {
+  font-family: var(--ink-mono);
+  font-weight: 700;
+}
+/* Fieldset: a frame with its legend set into the top rule, in mono capitals. */
+.ink-ui .mantine-Fieldset-root {
+  border-radius: 0;
+  background: var(--ink-paper);
+}
+.ink-ui .mantine-Fieldset-legend {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding-inline: 6px;
+}
+
+/* ---------- choices: Checkbox, Radio, Switch, Chip ---------- */
+/* Ticking a box stamps black ink onto it, Paper UI's stamp drawn flat: the ink comes straight
+   down, squashes a little on impact and settles, its mark (tick, dash, dot) on its face.
+   Unticking lifts it straight back off, fading as it goes. The ink is its own layer (the inner's
+   ::before) under the mark, so the box itself stays paper. The stamp must not fill (no
+   forwards/both), or the lift-off transition could not start from it; the ticked rule's own
+   values match its last keyframe, so nothing jumps when it ends. Timings are Paper's:
+   --paper-stamp and --paper-unstamp. */
+.ink-ui :is(.mantine-Checkbox-input, .mantine-Radio-radio) {
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  box-shadow: none;
+  cursor: pointer;
+}
+.ink-ui .mantine-Checkbox-input {
+  border-radius: 0;
+}
+.ink-ui :is(.mantine-Checkbox-input, .mantine-Radio-radio) {
+  position: relative;
+  z-index: 0;
+}
+.ink-ui .mantine-Checkbox-input:is(:checked, [data-indeterminate]),
+.ink-ui .mantine-Radio-radio:checked {
+  background: var(--ink-paper);
+  border-color: var(--ink-k);
+}
+.ink-ui :is(.mantine-Checkbox-inner, .mantine-Radio-inner) {
+  isolation: isolate;
+}
+/* The ink, and the cards' indicators (which have no input: data-checked says it). */
+.ink-ui
+  :is(
+    .mantine-Checkbox-inner,
+    .mantine-Radio-inner,
+    .mantine-CheckboxIndicator-indicator,
+    .mantine-RadioIndicator-indicator
+  )::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--ink-k);
+  opacity: 0;
+  transform: scale(1.15);
+  transition:
+    opacity var(--paper-unstamp) var(--ink-ease-lift, var(--ink-ease-in)),
+    transform var(--paper-unstamp) var(--ink-ease-in);
+}
+.ink-ui :is(.mantine-Radio-inner, .mantine-RadioIndicator-indicator)::before {
+  border-radius: 50%;
+}
+.ink-ui .mantine-Checkbox-inner:has(> .mantine-Checkbox-input:is(:checked, [data-indeterminate]))::before,
+.ink-ui .mantine-Radio-inner:has(> .mantine-Radio-radio:checked)::before,
+.ink-ui :is(.mantine-CheckboxIndicator-indicator, .mantine-RadioIndicator-indicator)[data-checked]::before {
+  opacity: 1;
+  transform: none;
+  animation: ink-stamp var(--paper-stamp);
+}
+/* A disabled box's ink is light. */
+.ink-ui .mantine-Checkbox-inner:has(> .mantine-Checkbox-input:disabled)::before,
+.ink-ui .mantine-Radio-inner:has(> .mantine-Radio-radio:disabled)::before,
+.ink-ui :is(.mantine-CheckboxIndicator-indicator, .mantine-RadioIndicator-indicator)[data-disabled]::before {
+  background: var(--ink-k-30);
+}
+/* The mark is the stamp's face, so it travels with it. */
+.ink-ui
+  :is(.mantine-Checkbox-icon, .mantine-Radio-icon, .mantine-CheckboxIndicator-icon, .mantine-RadioIndicator-icon) {
+  z-index: 2;
+}
+.ink-ui :is(.mantine-Checkbox-icon, .mantine-CheckboxIndicator-icon) {
+  transform: scale(1.15);
+  transition:
+    opacity var(--paper-unstamp) var(--ink-ease-lift, var(--ink-ease-in)),
+    transform var(--paper-unstamp) var(--ink-ease-in);
+}
+.ink-ui :is(.mantine-Radio-icon, .mantine-RadioIndicator-icon) {
+  --radio-icon-transform: scale(1.15);
+  transition:
+    opacity var(--paper-unstamp) var(--ink-ease-lift, var(--ink-ease-in)),
+    transform var(--paper-unstamp) var(--ink-ease-in);
+}
+.ink-ui .mantine-Checkbox-input:is(:checked, [data-indeterminate]) + .mantine-Checkbox-icon,
+.ink-ui .mantine-CheckboxIndicator-indicator[data-checked] .mantine-CheckboxIndicator-icon {
+  color: var(--ink-paper);
+  opacity: 1;
+  transform: none;
+  animation: ink-stamp var(--paper-stamp);
+}
+.ink-ui .mantine-Radio-radio:checked + .mantine-Radio-icon,
+.ink-ui .mantine-RadioIndicator-indicator[data-checked] .mantine-RadioIndicator-icon {
+  color: var(--ink-paper);
+  --radio-icon-opacity: 1;
+  --radio-icon-transform: none;
+  animation: ink-stamp var(--paper-stamp);
+}
+/* Paper UI's stamp (paper.css), without its shadows: Ink has none. It falls faster as it nears
+   the paper, squashes a little on impact, and settles. */
+@keyframes ink-stamp {
+  0% {
+    opacity: 0.3;
+    transform: scale(1.2);
+    animation-timing-function: var(--ink-ease-fall, var(--ink-ease-in));
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: ease-out;
+  }
+  75% {
+    transform: scale(0.95);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ink-ui :is(.mantine-Checkbox-input, .mantine-Radio-radio)[data-error] {
+  border-color: var(--ink-m);
+}
+.ink-ui :is(.mantine-Checkbox-input, .mantine-Radio-radio):is(:disabled, [data-disabled]) {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  cursor: not-allowed;
+  animation: none;
+}
+.ink-ui
+  :is(.mantine-Checkbox-input, .mantine-Radio-radio):is(:disabled, [data-disabled])
+  + :is(.mantine-Checkbox-icon, .mantine-Radio-icon) {
+  color: var(--ink-text-3);
+  animation: none;
+}
+.ink-ui :is(.mantine-Checkbox-label, .mantine-Radio-label, .mantine-Switch-label)[data-disabled] {
+  color: var(--ink-text-3);
+}
+.ink-ui :is(.mantine-Checkbox-description, .mantine-Radio-description, .mantine-Switch-description) {
+  color: var(--ink-text-2);
+}
+.ink-ui :is(.mantine-Checkbox-error, .mantine-Radio-error, .mantine-Switch-error) {
+  color: var(--ink-m-text);
+}
+/* Checkbox.Indicator and Radio.Indicator (the box inside a card): the same frame and ink as the
+   real control, driven by data-checked because there is no input inside. */
+.ink-ui :is(.mantine-CheckboxIndicator-indicator, .mantine-RadioIndicator-indicator) {
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+}
+.ink-ui .mantine-CheckboxIndicator-indicator {
+  border-radius: 0;
+}
+.ink-ui :is(.mantine-CheckboxIndicator-indicator, .mantine-RadioIndicator-indicator) {
+  position: relative;
+  isolation: isolate;
+}
+.ink-ui :is(.mantine-CheckboxIndicator-indicator, .mantine-RadioIndicator-indicator)[data-checked] {
+  background: var(--ink-paper);
+  border-color: var(--ink-k);
+}
+.ink-ui :is(.mantine-CheckboxIndicator-indicator, .mantine-RadioIndicator-indicator)[data-disabled] {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  animation: none;
+}
+/* Checkbox.Card and Radio.Card: a whole frame you can pick; picked, its frame doubles to 2px. */
+.ink-ui :is(.mantine-CheckboxCard-card, .mantine-RadioCard-card) {
+  border-radius: 0;
+  border: var(--ink-rule-soft);
+  background: var(--ink-paper);
+}
+.ink-ui :is(.mantine-CheckboxCard-card, .mantine-RadioCard-card):hover {
+  border-color: var(--ink-c-ui);
+}
+.ink-ui :is(.mantine-CheckboxCard-card, .mantine-RadioCard-card)[data-checked] {
+  border-color: var(--ink-k);
+  box-shadow: inset 0 0 0 1px var(--ink-k);
+}
+
+/* Switch: a frame with a black block in it. On, the frame fills cyan and the block moves over. */
+.ink-ui .mantine-Switch-track {
+  border: var(--ink-rule);
+  border-radius: 0;
+  background: var(--ink-paper);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color var(--paper-snap) ease-out;
+}
+.ink-ui .mantine-Switch-thumb {
+  border-radius: 0;
+  border: 0;
+  background: var(--ink-k);
+  box-shadow: none;
+  transition: inset-inline-start var(--paper-move) ease-out;
+}
+.ink-ui .mantine-Switch-thumb::before {
+  display: none;
+}
+.ink-ui .mantine-Switch-input:checked + .mantine-Switch-track {
+  background: var(--ink-c-300);
+  border-color: var(--ink-k);
+}
+.ink-ui .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb {
+  background: var(--ink-k);
+}
+.ink-ui .mantine-Switch-trackLabel {
+  font-family: var(--ink-mono);
+  font-weight: 700;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-trackLabel {
+  color: var(--ink-c-900);
+}
+.ink-ui .mantine-Switch-input:focus-visible + .mantine-Switch-track {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-ui .mantine-Switch-input:disabled + .mantine-Switch-track {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  cursor: not-allowed;
+}
+.ink-ui .mantine-Switch-input:disabled + .mantine-Switch-track .mantine-Switch-thumb {
+  background: var(--ink-k-30);
+}
+
+/* Chip: a framed label; chosen, it is inked solid black and its tick is stamped in. */
+.ink-ui .mantine-Chip-label {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font-weight: 600;
+}
+.ink-ui .mantine-Chip-label:hover {
+  background: var(--ink-paper);
+  border-color: var(--ink-c-ui);
+}
+.ink-ui .mantine-Chip-input:checked + .mantine-Chip-label,
+.ink-ui .mantine-Chip-label[data-checked],
+.ink-ui .mantine-Chip-label[data-checked]:hover {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+  transition:
+    background-color var(--paper-stamp) var(--ink-ease-out),
+    border-color var(--paper-stamp) var(--ink-ease-out),
+    color var(--paper-stamp) var(--ink-ease-out);
+}
+.ink-ui .mantine-Chip-iconWrapper,
+.ink-ui .mantine-Chip-checkIcon {
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-Chip-checkIcon {
+  animation: ink-stamp var(--paper-stamp);
+}
+.ink-ui .mantine-Chip-input:focus-visible + .mantine-Chip-label {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-ui .mantine-Chip-input:disabled + .mantine-Chip-label,
+.ink-ui .mantine-Chip-label[data-disabled] {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  color: var(--ink-text-3);
+}
+
+/* SegmentedControl: a framed row of options; the chosen one is printed solid black. */
+.ink-ui .mantine-SegmentedControl-root {
+  background: var(--ink-paper);
+  border: var(--ink-rule);
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.ink-ui .mantine-SegmentedControl-indicator {
+  border-radius: 0;
+  background: var(--ink-k);
+  box-shadow: none;
+}
+.ink-ui .mantine-SegmentedControl-indicator[data-initialized] {
+  transition-property: transform, width, height;
+  transition-duration: var(--paper-move);
+  transition-timing-function: ease-out;
+}
+.ink-ui .mantine-SegmentedControl-control::before {
+  border-color: var(--ink-k-16) !important;
+  border-radius: 0;
+}
+.ink-ui .mantine-SegmentedControl-label {
+  color: var(--ink-k);
+  font-weight: 600;
+  border-radius: 0;
+}
+.ink-ui .mantine-SegmentedControl-label[data-active] {
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-SegmentedControl-label:hover:not([data-active], [data-disabled]) {
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-SegmentedControl-label[data-disabled] {
+  color: var(--ink-text-3);
+}
+
+/* Slider and RangeSlider: a hairline rail, the chosen stretch in cyan, square frames to drag. */
+.ink-ui :is(.mantine-Slider-track, .mantine-RangeSlider-track)::before {
+  background: var(--ink-k);
+  border-radius: 0;
+  top: calc(50% - 0.5px);
+  height: 1px;
+  bottom: auto;
+}
+.ink-ui :is(.mantine-Slider-bar, .mantine-RangeSlider-bar) {
+  background: var(--ink-c);
+  border-radius: 0;
+}
+.ink-ui :is(.mantine-Slider-thumb, .mantine-RangeSlider-thumb) {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  box-shadow: none;
+  color: var(--ink-k);
+}
+.ink-ui :is(.mantine-Slider-thumb, .mantine-RangeSlider-thumb):focus-visible {
+  outline: var(--ink-focus);
+  outline-offset: 2px;
+}
+.ink-ui :is(.mantine-Slider-label, .mantine-RangeSlider-label) {
+  border-radius: 0;
+  background: var(--ink-k);
+  color: var(--ink-paper);
+  font-family: var(--ink-mono);
+}
+.ink-ui :is(.mantine-Slider-mark, .mantine-RangeSlider-mark) {
+  border-radius: 0;
+  border: 0;
+  width: 1px;
+  height: 9px;
+  background: var(--ink-k);
+  transform: translate(-0.5px, -4px);
+}
+.ink-ui :is(.mantine-Slider-markLabel, .mantine-RangeSlider-markLabel) {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+.ink-ui
+  :is(.mantine-Slider-root, .mantine-RangeSlider-root)[data-disabled]
+  :is(.mantine-Slider-bar, .mantine-RangeSlider-bar) {
+  background: var(--ink-k-30);
+}
+
+/* Rating: black symbols (a rating is a value you read, not only touch). */
+.ink-ui .mantine-Rating-root {
+  --rating-color: var(--ink-k);
+}
+.ink-ui .mantine-Rating-symbolBody {
+  --rating-color: var(--ink-k);
+}
+
+/* ======================================================================================
+   Combobox: Select, MultiSelect, Autocomplete, TagsInput, Pill, PillsInput
+   ====================================================================================== */
+/* Every option list the same: the brand sizes only Combobox-option, and Select and the others
+   rename theirs. */
+.ink-ui
+  :is(
+    .mantine-Combobox-option,
+    .mantine-Select-option,
+    .mantine-MultiSelect-option,
+    .mantine-Autocomplete-option,
+    .mantine-TagsInput-option
+  ) {
+  border-radius: 0;
+  color: var(--ink-k);
+  min-height: 44px;
+  font-size: var(--mantine-font-size-md);
+}
+/* The option under the pointer or the keyboard is a cyan bar, black text (cyan means touch). */
+.ink-ui
+  :is(
+    .mantine-Combobox-option,
+    .mantine-Select-option,
+    .mantine-MultiSelect-option,
+    .mantine-Autocomplete-option,
+    .mantine-TagsInput-option
+  ):is(:hover, [data-combobox-selected]):not([data-combobox-disabled]) {
+  background: var(--ink-c-200);
+  color: var(--ink-c-900);
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-option,
+    .mantine-Select-option,
+    .mantine-MultiSelect-option,
+    .mantine-Autocomplete-option,
+    .mantine-TagsInput-option
+  )[aria-selected='true'] {
+  font-weight: 700;
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-option,
+    .mantine-Select-option,
+    .mantine-MultiSelect-option,
+    .mantine-Autocomplete-option,
+    .mantine-TagsInput-option
+  )[data-combobox-disabled] {
+  color: var(--ink-text-3);
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-groupLabel,
+    .mantine-Select-groupLabel,
+    .mantine-MultiSelect-groupLabel,
+    .mantine-Autocomplete-groupLabel,
+    .mantine-TagsInput-groupLabel
+  ) {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-text-2);
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-groupLabel,
+    .mantine-Select-groupLabel,
+    .mantine-MultiSelect-groupLabel,
+    .mantine-Autocomplete-groupLabel,
+    .mantine-TagsInput-groupLabel
+  )::after {
+  background: var(--ink-k-16);
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-empty,
+    .mantine-Select-empty,
+    .mantine-MultiSelect-empty,
+    .mantine-Autocomplete-empty,
+    .mantine-TagsInput-empty
+  ) {
+  color: var(--ink-text-2);
+}
+/* Pill: a small frame, like a tag; its remove cross is bare and turns magenta (it deletes). */
+.ink-ui .mantine-Pill-root {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font-weight: 600;
+}
+.ink-ui .mantine-Pill-remove {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Pill-remove:hover {
+  background: transparent;
+  color: var(--ink-m-text);
+}
+
+/* ---------- dates: DatePickerInput, DateInput, DatePicker, Calendar ---------- */
+/* Days are printed figures. Under the pointer a cyan frame; chosen (a range's two ends too), solid
+   in the blue a focused field is framed in, figures in black (5.9:1; white would be 3.6:1); a range
+   between is a flat cyan tint; today is ringed in its own figures' colour. */
+.ink-ui :is(.mantine-DatePicker-day, .mantine-DatePickerInput-day, .mantine-DateInput-day, .mantine-Calendar-day) {
+  border-radius: 0;
+  color: var(--ink-k);
+  font-variant-numeric: tabular-nums;
+}
+.ink-ui
+  :is(.mantine-DatePicker-day, .mantine-DatePickerInput-day, .mantine-DateInput-day, .mantine-Calendar-day):hover:not(
+    [data-selected],
+    [data-disabled]
+  ) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-c-ui);
+}
+.ink-ui
+  :is(
+    .mantine-DatePicker-day,
+    .mantine-DatePickerInput-day,
+    .mantine-DateInput-day,
+    .mantine-Calendar-day
+  )[data-in-range] {
+  background: var(--ink-c-100);
+  color: var(--ink-c-900);
+}
+.ink-ui
+  :is(
+    .mantine-DatePicker-day,
+    .mantine-DatePickerInput-day,
+    .mantine-DateInput-day,
+    .mantine-Calendar-day
+  )[data-selected] {
+  background: var(--ink-c-ui);
+  color: var(--ink-k);
+  font-weight: 700;
+}
+.ink-ui
+  :is(
+    .mantine-DatePicker-day,
+    .mantine-DatePickerInput-day,
+    .mantine-DateInput-day,
+    .mantine-Calendar-day
+  )[data-today] {
+  position: relative;
+  font-weight: 700;
+}
+.ink-ui
+  :is(
+    .mantine-DatePicker-day,
+    .mantine-DatePickerInput-day,
+    .mantine-DateInput-day,
+    .mantine-Calendar-day
+  )[data-today]::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.85em;
+  height: 1.85em;
+  translate: -50% -50%;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ink-ui
+  :is(
+    .mantine-DatePicker-day,
+    .mantine-DatePickerInput-day,
+    .mantine-DateInput-day,
+    .mantine-Calendar-day
+  )[data-outside] {
+  color: var(--ink-text-3);
+}
+.ink-ui
+  :is(
+    .mantine-DatePicker-day,
+    .mantine-DatePickerInput-day,
+    .mantine-DateInput-day,
+    .mantine-Calendar-day
+  )[data-disabled] {
+  color: var(--ink-text-3);
+  text-decoration: line-through;
+}
+.ink-ui :is([class*='-calendarHeaderControl'], [class*='-calendarHeaderLevel']) {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui :is([class*='-calendarHeaderControl'], [class*='-calendarHeaderLevel']):hover:not(:disabled, [data-disabled]) {
+  background: transparent;
+  color: var(--ink-c-text);
+}
+/* A date picker's month and year views (its header's level button): months and years are set like
+   days. Mantine names them after the picker (DatePickerInput-monthsListControl...), so they are
+   matched by the end of the name. */
+/* A date picker's presets (Today, This week …): a column of plain choices behind a hairline,
+   cyan under the pointer like any other choice. */
+.ink-ui [class*='-presetsList'] {
+  border-inline-end: var(--ink-hair) solid var(--ink-k-16);
+}
+.ink-ui [class*='-presetButton'] {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui [class*='-presetButton']:hover {
+  background: var(--ink-c-200);
+  color: var(--ink-c-900);
+}
+.ink-ui :is([class*='-monthsListControl'], [class*='-yearsListControl']) {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui
+  :is([class*='-monthsListControl'], [class*='-yearsListControl']):hover:not(
+    [data-selected],
+    [data-disabled],
+    :disabled
+  ) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-c-ui);
+}
+.ink-ui :is([class*='-monthsListControl'], [class*='-yearsListControl'])[data-in-range] {
+  background: var(--ink-c-100);
+  color: var(--ink-c-900);
+}
+.ink-ui :is([class*='-monthsListControl'], [class*='-yearsListControl'])[data-selected] {
+  background: var(--ink-c-ui);
+  color: var(--ink-k);
+  font-weight: 700;
+}
+.ink-ui :is([class*='-monthsListControl'], [class*='-yearsListControl']):is([data-disabled], :disabled) {
+  color: var(--ink-text-3);
+}
+.ink-ui
+  :is(
+    .mantine-DatePicker-weekday,
+    .mantine-DatePickerInput-weekday,
+    .mantine-DateInput-weekday,
+    .mantine-Calendar-weekday
+  ) {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+
+/* ======================================================================================
+   Navigation: Anchor, Breadcrumbs, Burger, NavLink, Pagination, Stepper, Tabs,
+   TableOfContents, Tree
+   ====================================================================================== */
+/* Links are black, underlined in their own text colour; under the pointer the text (and so its
+   underline) turns cyan. */
+.ink-ui .mantine-Anchor-root {
+  color: var(--ink-k);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.ink-ui .mantine-Anchor-root:hover {
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-Breadcrumbs-separator {
+  font-family: var(--ink-mono);
+  color: var(--ink-text-3);
+}
+/* Burger: three black rules with square ends. */
+.ink-ui .mantine-Burger-root {
+  border-radius: 0;
+}
+.ink-ui .mantine-Burger-burger,
+.ink-ui .mantine-Burger-burger::before,
+.ink-ui .mantine-Burger-burger::after {
+  background-color: var(--ink-k);
+  border-radius: 0;
+}
+.ink-ui .mantine-Burger-burger[data-opened] {
+  background-color: transparent;
+}
+/* NavLink: a line in a list; the current one is bold with a black rule down its left edge. */
+.ink-ui .mantine-NavLink-root {
+  border-radius: 0;
+  color: var(--ink-k);
+  box-shadow: inset 2px 0 0 transparent;
+}
+.ink-ui .mantine-NavLink-root:hover {
+  background: transparent;
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-NavLink-root[data-active],
+.ink-ui .mantine-NavLink-root[data-active]:hover {
+  background: transparent;
+  color: var(--ink-k);
+  box-shadow: inset 2px 0 0 var(--ink-k);
+}
+.ink-ui .mantine-NavLink-root[data-active] .mantine-NavLink-label {
+  font-weight: 700;
+}
+.ink-ui .mantine-NavLink-description {
+  color: var(--ink-text-2);
+}
+.ink-ui .mantine-NavLink-root[data-disabled] {
+  color: var(--ink-text-3);
+  opacity: 1;
+}
+.ink-ui .mantine-NavLink-root:focus-visible {
+  outline-offset: -2px;
+}
+/* Pagination: framed squares; the current page printed solid. */
+.ink-ui .mantine-Pagination-control {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.ink-ui .mantine-Pagination-control:hover:not([data-active], :disabled, [data-disabled]) {
+  background: var(--ink-paper);
+  color: var(--ink-c-text);
+  border-color: var(--ink-c-ui);
+}
+.ink-ui .mantine-Pagination-control[data-active] {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-Pagination-control:is(:disabled, [data-disabled]) {
+  background: var(--ink-k-5);
+  border-color: var(--ink-k-30);
+  color: var(--ink-text-3);
+  opacity: 1;
+}
+.ink-ui .mantine-Pagination-dots {
+  color: var(--ink-text-2);
+}
+/* Stepper: square step frames joined by a rule. Done steps are solid black with a tick; the
+   current step is framed in black, 2px; steps to come are a light frame. */
+.ink-ui .mantine-Stepper-stepIcon {
+  border-radius: 0;
+  border: var(--ink-hair) solid var(--ink-k-30);
+  background: var(--ink-paper);
+  color: var(--ink-text-2);
+  font-family: var(--ink-mono);
+  font-weight: 700;
+}
+.ink-ui .mantine-Stepper-stepIcon[data-progress] {
+  border: 2px solid var(--ink-k);
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Stepper-stepIcon[data-completed] {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-Stepper-stepCompletedIcon {
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-Stepper-separator {
+  background: var(--ink-k-30);
+  height: 1px;
+}
+.ink-ui .mantine-Stepper-verticalSeparator {
+  border-color: var(--ink-k-30);
+  border-inline-start-width: 1px;
+}
+.ink-ui .mantine-Stepper-separator[data-active] {
+  background: var(--ink-k);
+}
+.ink-ui .mantine-Stepper-verticalSeparator[data-active] {
+  border-color: var(--ink-k);
+}
+.ink-ui .mantine-Stepper-stepLabel {
+  font-weight: 700;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Stepper-stepDescription {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+/* Tabs (default): a layout program's panel tabs; the chosen tab is framed and open to the panel. */
+.ink-ui .mantine-Tabs-list::before {
+  border-color: var(--ink-k);
+  border-bottom-width: var(--ink-hair);
+}
+.ink-ui .mantine-Tabs-tab {
+  border-radius: 0;
+  font-weight: 600;
+  color: var(--ink-text-2);
+}
+.ink-ui .mantine-Tabs-tab:hover {
+  background: transparent;
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-Tabs-tab[data-disabled] {
+  color: var(--ink-text-3);
+  opacity: 1;
+}
+.ink-ui .mantine-Tabs-tab:focus-visible {
+  outline-offset: -2px;
+}
+.ink-ui .mantine-Tabs-root[data-variant='default'] .mantine-Tabs-tab {
+  border: var(--ink-hair) solid transparent;
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.ink-ui .mantine-Tabs-root[data-variant='default'] .mantine-Tabs-tab[data-active] {
+  position: relative;
+  z-index: 1;
+  border-color: var(--ink-k);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  box-shadow: 0 1px 0 var(--ink-paper);
+}
+/* Tabs (outline): Mantine's own outline, in a black hairline. */
+.ink-ui .mantine-Tabs-root[data-variant='outline'] {
+  --tab-border-color: var(--ink-k);
+}
+.ink-ui .mantine-Tabs-root[data-variant='outline'] .mantine-Tabs-tab[data-active] {
+  color: var(--ink-k);
+}
+/* Tabs (pills): a row of labels; the chosen one printed solid black. */
+.ink-ui .mantine-Tabs-root[data-variant='pills'] .mantine-Tabs-tab {
+  border: var(--ink-hair) solid transparent;
+}
+.ink-ui .mantine-Tabs-root[data-variant='pills'] .mantine-Tabs-tab[data-active],
+.ink-ui .mantine-Tabs-root[data-variant='pills'] .mantine-Tabs-tab[data-active]:hover {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+/* TableOfContents: an index; the section you're reading has a black rule beside it. */
+.ink-ui .mantine-TableOfContents-control {
+  border-radius: 0;
+  color: var(--ink-text-2);
+  box-shadow: inset 2px 0 0 var(--ink-k-16);
+  background: transparent;
+}
+.ink-ui .mantine-TableOfContents-control:hover {
+  color: var(--ink-c-text);
+  background: transparent;
+}
+.ink-ui .mantine-TableOfContents-control[data-active],
+.ink-ui .mantine-TableOfContents-control[data-active]:hover {
+  color: var(--ink-k);
+  font-weight: 700;
+  background: transparent;
+  box-shadow: inset 2px 0 0 var(--ink-k);
+}
+/* Tree: lines of a list; the selected one highlighted in yellow. */
+.ink-ui .mantine-Tree-label {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Tree-label:hover {
+  background: transparent;
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-Tree-node[data-selected] > .mantine-Tree-label,
+.ink-ui .mantine-Tree-node[data-selected] > .mantine-Tree-label:hover {
+  background: var(--ink-y-80);
+  color: var(--ink-y-900);
+}
+
+/* ======================================================================================
+   Feedback: Alert, Notification, Loader, Progress, RingProgress, Skeleton, EmptyState,
+   LoadingOverlay
+   ====================================================================================== */
+/* Notices (Alert) and messages (notifications, toasts) are printed on a tint of their state's
+   ink, framed and worded in its shade: black for news, cyan for information, yellow for a
+   warning, magenta for a problem, green (ink-tone-ok) for done. The state comes from a tone
+   class, or for a message from Mantine's color prop (red, yellow / orange, green / teal,
+   blue / cyan), so notifications.show({ color: 'red' }) is a problem message. A message's state
+   ink also runs down its left edge. Words still say it: "Error: …", "Warning: …". */
+.ink-ui .mantine-Notification-root[style*='--mantine-color-red'] {
+  --ink-tone: var(--ink-m);
+  --ink-tone-tint: var(--ink-m-100);
+  --ink-tone-wash: var(--ink-m-200);
+  --ink-tone-text: var(--ink-m-900);
+}
+.ink-ui .mantine-Notification-root:is([style*='--mantine-color-yellow'], [style*='--mantine-color-orange']) {
+  --ink-tone: var(--ink-y);
+  --ink-tone-tint: var(--ink-y-100);
+  --ink-tone-wash: var(--ink-y-200);
+  --ink-tone-text: var(--ink-y-900);
+}
+.ink-ui .mantine-Notification-root:is([style*='--mantine-color-green'], [style*='--mantine-color-teal']) {
+  --ink-tone: var(--ink-ok);
+  --ink-tone-tint: var(--ink-ok-100);
+  --ink-tone-wash: var(--ink-ok-200);
+  --ink-tone-text: var(--ink-ok-900);
+}
+.ink-ui .mantine-Notification-root:is([style*='--mantine-color-blue'], [style*='--mantine-color-cyan']) {
+  --ink-tone: var(--ink-c);
+  --ink-tone-tint: var(--ink-c-100);
+  --ink-tone-wash: var(--ink-c-200);
+  --ink-tone-text: var(--ink-c-900);
+}
+
+.ink-ui :is(.mantine-Alert-root, .mantine-Notification-root) {
+  border-radius: 0;
+  border: var(--ink-hair) solid var(--ink-tone-text, var(--ink-k));
+  background: var(--ink-tone-tint, var(--ink-paper));
+  color: var(--ink-tone-text, var(--ink-k));
+}
+.ink-ui .mantine-Alert-root {
+  box-shadow: none;
+}
+.ink-ui
+  :is(
+    .mantine-Alert-title,
+    .mantine-Alert-message,
+    .mantine-Alert-icon,
+    .mantine-Alert-closeButton,
+    .mantine-Notification-title,
+    .mantine-Notification-description,
+    .mantine-Notification-closeButton
+  ) {
+  color: var(--ink-tone-text, var(--ink-k));
+}
+.ink-ui .mantine-Alert-title {
+  justify-content: flex-start;
+  gap: 8px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* A notice without an icon carries a dot of its state's ink before its title. */
+.ink-ui .mantine-Alert-root:not(:has(.mantine-Alert-icon)) .mantine-Alert-title::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink-tone, var(--ink-k));
+  outline: var(--ink-hair) solid var(--ink-tone-text, var(--ink-k));
+  outline-offset: -1px;
+  flex: none;
+}
+.ink-ui :is(.mantine-Alert-closeButton, .mantine-Notification-closeButton) {
+  border-radius: 0;
+  background: transparent;
+}
+/* A message floats, so it carries the printed shadow, in its state's shade. */
+.ink-ui .mantine-Notification-root {
+  box-shadow: 4px 4px 0 var(--ink-tone-text, var(--ink-k));
+}
+/* (The brand stylesheet hides this bar, unlayered, so it is switched back on here.) */
+.ink-ui .mantine-Notification-root::before {
+  content: '';
+  display: block;
+  border-radius: 0;
+  background: var(--ink-tone, var(--ink-k));
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+}
+.ink-ui .mantine-Notification-title {
+  font-weight: 700;
+}
+.ink-ui .mantine-Notification-icon {
+  border-radius: 0;
+  background: var(--ink-tone-wash, var(--ink-k-200));
+  color: var(--ink-tone-text, var(--ink-k));
+}
+
+/* The loader: three dots printed one after another, left to right, then cleared, a new process
+   ink each round (cyan, magenta, yellow, black). One round is --ink-round. The colour is set on
+   the loader (--dot) so all three dots of a round share it. */
+.ink-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--loader-size, 36px) * 0.16);
+  height: var(--loader-size, 36px);
+  animation: ink-loader-colour calc(var(--ink-round, 0.9s) * 4) steps(1, end) infinite;
+}
+.ink-loader-dot {
+  width: calc(var(--loader-size, 36px) * 0.26);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--dot, var(--ink-k));
+  animation: var(--ink-round, 0.9s) steps(1, end) infinite;
+}
+.ink-loader-dot:nth-child(1) {
+  animation-name: ink-loader-dot-1;
+}
+.ink-loader-dot:nth-child(2) {
+  animation-name: ink-loader-dot-2;
+}
+.ink-loader-dot:nth-child(3) {
+  animation-name: ink-loader-dot-3;
+}
+/* Each dot is printed a quarter of a round after the last; all three clear together for the
+   last quarter. */
+@keyframes ink-loader-dot-1 {
+  0% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0;
+  }
+}
+@keyframes ink-loader-dot-2 {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0;
+  }
+}
+@keyframes ink-loader-dot-3 {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0;
+  }
+}
+@keyframes ink-loader-colour {
+  0% {
+    --dot: var(--ink-c);
+  }
+  25% {
+    --dot: var(--ink-m);
+  }
+  50% {
+    --dot: var(--ink-y);
+  }
+  75% {
+    --dot: var(--ink-k);
+  }
+}
+/* Inside a button the dots print in the button's own text colour (a change of ink would not
+   read on a solid fill). */
+.ink-ui :is(.mantine-Button-loader, .mantine-ActionIcon-loader) .ink-loader {
+  --dot: currentColor;
+  animation: none;
+}
+
+/* Progress: a frame filling with solid cyan; a section given an ink of its own keeps it. */
+.ink-ui .mantine-Progress-root {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  box-shadow: none;
+}
+.ink-ui .mantine-Progress-section {
+  border-radius: 0;
+}
+.ink-ui .mantine-Progress-section:not([style*='var(--ink-']) {
+  background: var(--ink-c);
+}
+.ink-ui .mantine-Progress-section + .mantine-Progress-section {
+  border-inline-start: var(--ink-hair) solid var(--ink-paper);
+}
+.ink-ui .mantine-Progress-label {
+  font-family: var(--ink-mono);
+  color: var(--ink-k);
+}
+/* RingProgress: figures in mono; sections take the ink they are given. */
+.ink-ui .mantine-RingProgress-label {
+  font-family: var(--ink-mono);
+  font-weight: 700;
+}
+/* Skeleton: flat 10% black blocks with square corners. */
+.ink-ui .mantine-Skeleton-root[data-visible] {
+  border-radius: 0;
+}
+.ink-ui .mantine-Skeleton-root[data-visible]::before {
+  background: var(--ink-paper);
+}
+.ink-ui .mantine-Skeleton-root[data-visible]::after {
+  background: var(--ink-k-10);
+  border-radius: 0;
+}
+/* EmptyState: a frame crossed like an empty picture frame, the words on a paper patch. */
+.ink-ui .mantine-EmptyState-root {
+  border-radius: 0;
+  background:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 0.5px),
+      var(--ink-k-16) calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 0.5px),
+      var(--ink-k-16) calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    var(--ink-paper);
+  box-shadow: none;
+}
+.ink-ui .mantine-EmptyState-body {
+  background: var(--ink-paper);
+  padding: 8px 16px;
+}
+.ink-ui .mantine-EmptyState-title {
+  font-weight: 700;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-EmptyState-description {
+  color: var(--ink-text-2);
+}
+.ink-ui .mantine-EmptyState-indicator {
+  border-radius: 0;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+}
+/* LoadingOverlay: what it covers turns to paper, the loader on it. */
+.ink-ui .mantine-LoadingOverlay-overlay {
+  background: var(--ink-veil) !important;
+  backdrop-filter: none !important;
+}
+
+/* ======================================================================================
+   Overlays: Modal, Drawer, Menu, Popover, HoverCard, Tooltip, Overlay, Dialog
+   ====================================================================================== */
+/* Things that float are framed and carry the hard printed shadow; no blur, no rounding. */
+.ink-ui
+  :is(
+    .mantine-Popover-dropdown,
+    .mantine-Menu-dropdown,
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    .mantine-HoverCard-dropdown,
+    .mantine-Modal-content,
+    .mantine-Drawer-content,
+    .mantine-Dialog-root
+  ) {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  box-shadow: var(--ink-float-shadow);
+  color: var(--ink-k);
+}
+.ink-ui
+  :is(
+    .mantine-Popover-dropdown,
+    .mantine-Menu-dropdown,
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    .mantine-HoverCard-dropdown
+  ) {
+  box-shadow: var(--ink-drop-shadow);
+}
+/* Joined dropdowns. A dropdown opened from a field or a button starts on the target's frame line
+   (inkTheme.ts sets Mantine's offset to -1px), so they share one rule. Opened from a field
+   (Select, Autocomplete, TagsInput, the date pickers), the dropdown is part of the field: its
+   frame takes the field's state ink, the four corner squares move to the outside corners of the
+   pair, and the state's marker moves to the pair's bottom-right corner. Mantine portals the
+   dropdown into <body>, so the open field's state reaches it as --ink-open-* set on <body>. */
+body.ink-ui:has(.mantine-Input-input:is([data-expanded], [aria-expanded='true'])) {
+  --ink-open: var(--ink-c-ui);
+}
+body.ink-ui:has(.mantine-Input-input[data-error]:is([data-expanded], [aria-expanded='true'])) {
+  --ink-open: var(--ink-m);
+  --ink-open-mark: var(--ink-m-200);
+  --ink-open-mark-ink: var(--ink-m-900);
+  --ink-open-icon: '!';
+}
+body.ink-ui:has(.ink-state-warning .mantine-Input-input:is([data-expanded], [aria-expanded='true']):not([data-error])) {
+  --ink-open: var(--ink-y-text);
+  --ink-open-mark: var(--ink-y);
+  --ink-open-mark-ink: var(--ink-y-900);
+  --ink-open-icon: '?';
+}
+body.ink-ui:has(.ink-state-valid .mantine-Input-input:is([data-expanded], [aria-expanded='true']):not([data-error])) {
+  --ink-open: var(--ink-ok);
+  --ink-open-mark: var(--ink-ok-200);
+  --ink-open-mark-ink: var(--ink-ok-900);
+  --ink-open-icon: '\2713';
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    [data-dates-dropdown]
+  ) {
+  border-color: var(--ink-open, var(--ink-k));
+}
+/* The pair's far corners, on the dropdown. */
+.ink-ui
+  :is(
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    [data-dates-dropdown]
+  )::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  --h: linear-gradient(var(--ink-open, var(--ink-c-ui)), var(--ink-open, var(--ink-c-ui)));
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    [data-dates-dropdown]
+  )[data-position^='bottom']::after {
+  background:
+    var(--h) left bottom / 5px 5px no-repeat,
+    var(--h) right bottom / 5px 5px no-repeat;
+}
+.ink-ui
+  :is(
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    [data-dates-dropdown]
+  )[data-position^='top']::after {
+  background:
+    var(--h) left top / 5px 5px no-repeat,
+    var(--h) right top / 5px 5px no-repeat;
+}
+/* The state's marker, on the pair's bottom-right corner when the dropdown hangs below. With no
+   state --ink-open-icon is unset, the content is invalid, and there is no marker. */
+.ink-ui
+  :is(
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    [data-dates-dropdown]
+  )[data-position^='bottom']::before {
+  content: var(--ink-open-icon) / '';
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--ink-open-mark);
+  box-shadow: 0 0 0 var(--ink-hair) var(--ink-open);
+  color: var(--ink-open-mark-ink);
+  font: 800 10px/1 var(--ink-mono);
+  pointer-events: none;
+}
+/* On the field, the corners and marker at the seam step aside: with the dropdown below, only the
+   top corners show and the marker has moved down; with it above (flipped), only the bottom ones.
+   Only while a dropdown really shows: a field counts as expanded (aria-expanded, data-expanded)
+   even when Mantine hides its empty dropdown (data-hidden: a Select or Autocomplete with nothing
+   to list yet), and then the field keeps all four corners, as there is no seam. */
+body.ink-ui:has(
+    :is(
+        .mantine-Combobox-dropdown,
+        .mantine-Select-dropdown,
+        .mantine-MultiSelect-dropdown,
+        .mantine-Autocomplete-dropdown,
+        .mantine-TagsInput-dropdown,
+        [data-dates-dropdown]
+      )[data-position^='bottom']:not([data-hidden], [style*='display: none'])
+  )
+  .mantine-Input-wrapper:has(> .mantine-Input-input:is([data-expanded], [aria-expanded='true']))::after {
+  background:
+    var(--h) left top / 5px 5px no-repeat,
+    var(--h) right top / 5px 5px no-repeat;
+}
+body.ink-ui:has(
+    :is(
+        .mantine-Combobox-dropdown,
+        .mantine-Select-dropdown,
+        .mantine-MultiSelect-dropdown,
+        .mantine-Autocomplete-dropdown,
+        .mantine-TagsInput-dropdown,
+        [data-dates-dropdown]
+      )[data-position^='top']:not([data-hidden], [style*='display: none'])
+  )
+  .mantine-Input-wrapper:has(> .mantine-Input-input:is([data-expanded], [aria-expanded='true']))::after {
+  background:
+    var(--h) left bottom / 5px 5px no-repeat,
+    var(--h) right bottom / 5px 5px no-repeat;
+}
+body.ink-ui:has(
+    :is(
+        .mantine-Combobox-dropdown,
+        .mantine-Select-dropdown,
+        .mantine-MultiSelect-dropdown,
+        .mantine-Autocomplete-dropdown,
+        .mantine-TagsInput-dropdown,
+        [data-dates-dropdown]
+      )[data-position^='bottom']:not([data-hidden], [style*='display: none'])
+  )
+  .mantine-Input-wrapper:has(> .mantine-Input-input:is([data-expanded], [aria-expanded='true']))::before {
+  display: none;
+}
+/* A drawer is a sheet along the edge of the screen: its frame, no shadow. */
+.ink-ui .mantine-Drawer-content {
+  box-shadow: none;
+}
+.ink-ui :is(.mantine-Modal-header, .mantine-Drawer-header) {
+  border-bottom: var(--ink-rule);
+  margin-bottom: 16px;
+  background: var(--ink-paper);
+}
+.ink-ui :is(.mantine-Modal-title, .mantine-Drawer-title) {
+  font-family: var(--mantine-font-family-headings);
+  font-stretch: 62.5%;
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1;
+}
+.ink-ui :is(.mantine-Modal-close, .mantine-Drawer-close) {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui :is(.mantine-Modal-close, .mantine-Drawer-close):hover {
+  background: transparent;
+  color: var(--ink-c-text);
+  outline: var(--ink-hair) solid var(--ink-c-ui);
+}
+/* Overlays dim the page with a flat black, no blur. */
+.ink-ui :is(.mantine-Modal-overlay, .mantine-Drawer-overlay) {
+  background: var(--ink-scrim);
+  backdrop-filter: none;
+}
+/* Menu items: the one under the pointer is a cyan bar, black text. One that deletes is magenta. */
+.ink-ui .mantine-Menu-item {
+  border-radius: 0;
+  color: var(--ink-k);
+}
+.ink-ui :is(.mantine-Menu-item:hover, .mantine-Menu-item[data-hovered]):not([data-disabled]) {
+  background: var(--ink-c-200);
+  color: var(--ink-c-900);
+}
+.ink-ui .mantine-Menu-item[data-disabled] {
+  color: var(--ink-text-3);
+  opacity: 1;
+}
+.ink-ui .mantine-Menu-item.ink-tone-m {
+  color: var(--ink-m-text);
+}
+.ink-ui .mantine-Menu-item.ink-tone-m:is(:hover, [data-hovered]) {
+  background: var(--ink-m-200);
+  color: var(--ink-m-900);
+}
+/* A menu item's right-hand note (a shortcut): Mantine 9 names both sections itemSection. */
+.ink-ui .mantine-Menu-itemSection[data-position='right'] {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: inherit;
+  opacity: 0.75;
+}
+.ink-ui .mantine-Menu-divider {
+  border-color: var(--ink-k);
+}
+.ink-ui .mantine-Menu-label {
+  font-family: var(--ink-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-text-2);
+}
+/* Tooltip: a black slug of mono type. */
+.ink-ui .mantine-Tooltip-tooltip {
+  border-radius: 0;
+  background: var(--ink-k);
+  color: var(--ink-paper);
+  font-family: var(--ink-mono);
+  font-size: 13px;
+}
+.ink-ui .mantine-Tooltip-arrow {
+  background: var(--ink-k);
+}
+.ink-ui :is(.mantine-Popover-arrow, .mantine-HoverCard-arrow) {
+  border-color: var(--ink-k);
+  background: var(--ink-paper);
+}
+
+/* ======================================================================================
+   Data display: Accordion, Avatar, Badge, Card, Paper, Indicator, Kbd, ThemeIcon, Timeline,
+   DataList, Spoiler, ColorSwatch
+   ====================================================================================== */
+/* Accordion: sections divided by rules; the open one's title is bold; the chevron turns. */
+.ink-ui .mantine-Accordion-item {
+  border-radius: 0;
+  border: 0;
+  border-bottom: var(--ink-rule-soft);
+  background: transparent;
+}
+.ink-ui .mantine-Accordion-item:first-of-type {
+  border-top: var(--ink-rule);
+}
+.ink-ui .mantine-Accordion-control {
+  border-radius: 0;
+  color: var(--ink-k);
+  background: transparent;
+}
+.ink-ui .mantine-Accordion-control:hover {
+  background: transparent;
+  color: var(--ink-c-text);
+}
+.ink-ui .mantine-Accordion-item[data-active] .mantine-Accordion-label {
+  font-weight: 700;
+}
+.ink-ui .mantine-Accordion-chevron {
+  color: currentColor;
+}
+.ink-ui .mantine-Accordion-control:focus-visible {
+  outline-offset: -2px;
+}
+/* Avatar: a square frame; initials in mono. */
+.ink-ui .mantine-Avatar-root {
+  border-radius: 0;
+  border: var(--ink-rule);
+}
+.ink-ui .mantine-Avatar-placeholder {
+  border-radius: 0;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font-family: var(--ink-mono);
+  font-weight: 700;
+}
+.ink-ui .mantine-AvatarGroup-group .mantine-Avatar-root {
+  outline: 2px solid var(--ink-paper);
+}
+/* Badge: a framed tag. filled prints it solid black; light is a flat tint of its tone; dot
+   carries a small chip in its tone. Never a colour on its own: the word says it. */
+.ink-ui .mantine-Badge-root {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  text-transform: none;
+  font-weight: 700;
+}
+.ink-ui .mantine-Badge-root[data-variant='filled'] {
+  background: var(--ink-k);
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-Badge-root[data-variant='light'] {
+  background: var(--ink-k-10);
+  border-color: transparent;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Badge-root[data-variant='dot']::before {
+  border-radius: 0;
+  background: var(--ink-tone, var(--ink-k));
+  outline: var(--ink-hair) solid var(--ink-k);
+  outline-offset: -1px;
+}
+/* A badge given a colour (Mantine's color prop, or a tone class) is printed in that colour's
+   tint and worded and framed in its shade: filled on the 200 tint, light on the 100 with no
+   frame, outline on paper; a dot badge's dot is the full ink. */
+.ink-ui
+  .mantine-Badge-root:is(
+    [style*='--mantine-color-blue'],
+    [style*='--mantine-color-cyan'],
+    [style*='--mantine-color-indigo'],
+    .ink-tone-c
+  ) {
+  --ink-tone: var(--ink-c);
+  border-color: var(--ink-c-900);
+  color: var(--ink-c-900);
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='filled']:is(
+    [style*='--mantine-color-blue'],
+    [style*='--mantine-color-cyan'],
+    [style*='--mantine-color-indigo'],
+    .ink-tone-c
+  ) {
+  background: var(--ink-c-200);
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='light']:is(
+    [style*='--mantine-color-blue'],
+    [style*='--mantine-color-cyan'],
+    [style*='--mantine-color-indigo'],
+    .ink-tone-c
+  ) {
+  background: var(--ink-c-100);
+  border-color: transparent;
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='dot']:is(
+    [style*='--mantine-color-blue'],
+    [style*='--mantine-color-cyan'],
+    [style*='--mantine-color-indigo'],
+    .ink-tone-c
+  ) {
+  color: var(--ink-k);
+  border-color: var(--ink-k);
+}
+.ink-ui .mantine-Badge-root:is([style*='--mantine-color-red'], [style*='--mantine-color-pink'], .ink-tone-m) {
+  --ink-tone: var(--ink-m);
+  border-color: var(--ink-m-900);
+  color: var(--ink-m-900);
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='filled']:is(
+    [style*='--mantine-color-red'],
+    [style*='--mantine-color-pink'],
+    .ink-tone-m
+  ) {
+  background: var(--ink-m-200);
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='light']:is(
+    [style*='--mantine-color-red'],
+    [style*='--mantine-color-pink'],
+    .ink-tone-m
+  ) {
+  background: var(--ink-m-100);
+  border-color: transparent;
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='dot']:is(
+    [style*='--mantine-color-red'],
+    [style*='--mantine-color-pink'],
+    .ink-tone-m
+  ) {
+  color: var(--ink-k);
+  border-color: var(--ink-k);
+}
+.ink-ui .mantine-Badge-root:is([style*='--mantine-color-yellow'], .ink-tone-y) {
+  --ink-tone: var(--ink-y);
+  border-color: var(--ink-y-900);
+  color: var(--ink-y-900);
+}
+.ink-ui .mantine-Badge-root[data-variant='filled']:is([style*='--mantine-color-yellow'], .ink-tone-y) {
+  background: var(--ink-y-200);
+}
+.ink-ui .mantine-Badge-root[data-variant='light']:is([style*='--mantine-color-yellow'], .ink-tone-y) {
+  background: var(--ink-y-100);
+  border-color: transparent;
+}
+.ink-ui .mantine-Badge-root[data-variant='dot']:is([style*='--mantine-color-yellow'], .ink-tone-y) {
+  color: var(--ink-k);
+  border-color: var(--ink-k);
+}
+.ink-ui
+  .mantine-Badge-root:is(
+    [style*='--mantine-color-green'],
+    [style*='--mantine-color-teal'],
+    [style*='--mantine-color-lime'],
+    .ink-tone-ok
+  ) {
+  --ink-tone: var(--ink-ok);
+  border-color: var(--ink-ok-900);
+  color: var(--ink-ok-900);
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='filled']:is(
+    [style*='--mantine-color-green'],
+    [style*='--mantine-color-teal'],
+    [style*='--mantine-color-lime'],
+    .ink-tone-ok
+  ) {
+  background: var(--ink-ok-200);
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='light']:is(
+    [style*='--mantine-color-green'],
+    [style*='--mantine-color-teal'],
+    [style*='--mantine-color-lime'],
+    .ink-tone-ok
+  ) {
+  background: var(--ink-ok-100);
+  border-color: transparent;
+}
+.ink-ui
+  .mantine-Badge-root[data-variant='dot']:is(
+    [style*='--mantine-color-green'],
+    [style*='--mantine-color-teal'],
+    [style*='--mantine-color-lime'],
+    .ink-tone-ok
+  ) {
+  color: var(--ink-k);
+  border-color: var(--ink-k);
+}
+/* Card and Paper: a frame on the page, no shadow (only floating things cast one). */
+.ink-ui :is(.mantine-Card-root, .mantine-Paper-root) {
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Card-section[data-with-border] {
+  border-color: var(--ink-k-16);
+}
+/* Indicator: a small black block with paper figures; a processing one pulses in cyan. */
+.ink-ui .mantine-Indicator-indicator {
+  border-radius: 0;
+  background: var(--ink-k);
+  color: var(--ink-paper);
+  font-family: var(--ink-mono);
+  font-weight: 700;
+  border: 0;
+}
+.ink-ui .mantine-Indicator-root.ink-tone-m .mantine-Indicator-indicator {
+  background: var(--ink-m-200);
+  color: var(--ink-m-900);
+  box-shadow: 0 0 0 var(--ink-hair) var(--ink-m-900);
+}
+.ink-ui .mantine-Indicator-indicator[data-processing]::before {
+  background: var(--ink-c);
+  border-radius: 0;
+}
+/* Kbd: a keycap drawn in hairline, heavier at its foot. */
+.ink-ui .mantine-Kbd-root {
+  border-radius: 0;
+  border: var(--ink-rule);
+  border-bottom-width: 2px;
+  background: var(--ink-paper);
+  color: var(--ink-k);
+  font-family: var(--ink-mono);
+}
+/* ThemeIcon: a square frame round an icon in its tone; filled prints the square in the tone. */
+.ink-ui .mantine-ThemeIcon-root {
+  border-radius: 0;
+  border: var(--ink-rule);
+  background: var(--ink-paper);
+  color: var(--ink-tone-text, var(--ink-k));
+}
+.ink-ui .mantine-ThemeIcon-root[data-variant='filled']:is(.ink-tone-c, .ink-tone-m, .ink-tone-y, .ink-tone-ok) {
+  background: var(--ink-tone-wash);
+  border-color: var(--ink-tone-text);
+  color: var(--ink-tone-text);
+}
+.ink-ui .mantine-ThemeIcon-root[data-variant='filled'] {
+  background: var(--ink-tone, var(--ink-k));
+  border-color: var(--ink-k);
+  color: var(--ink-paper);
+}
+/* Timeline: a rule with square bullets; done steps are solid black, to come are a light frame. */
+.ink-ui .mantine-Timeline-item::before {
+  border-inline-start-color: var(--ink-k-30);
+}
+.ink-ui .mantine-Timeline-item[data-line-active]::before {
+  border-inline-start-color: var(--ink-k);
+}
+.ink-ui .mantine-Timeline-itemBullet {
+  border-radius: 0;
+  border-color: var(--ink-k-30);
+  background: var(--ink-paper);
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Timeline-itemBullet[data-active] {
+  border-color: var(--ink-k);
+  background: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-Timeline-itemTitle {
+  font-weight: 700;
+}
+/* DataList: label and value pairs divided by soft rules; labels in the secondary ink. */
+.ink-ui .mantine-DataList-item {
+  border-color: var(--ink-k-16);
+}
+.ink-ui .mantine-DataList-itemLabel {
+  color: var(--ink-text-2);
+  font-weight: 700;
+}
+.ink-ui .mantine-DataList-itemValue {
+  color: var(--ink-k);
+  font-variant-numeric: tabular-nums;
+}
+/* Spoiler: "Show more" is a link. */
+.ink-ui .mantine-Spoiler-control {
+  color: var(--ink-k);
+  font-weight: 700;
+  text-decoration: underline 2px currentColor;
+  text-underline-offset: 4px;
+}
+.ink-ui .mantine-Spoiler-control:hover {
+  color: var(--ink-c-text);
+}
+/* ColorSwatch: square chips, framed in black. */
+.ink-ui .mantine-ColorSwatch-root,
+.ink-ui
+  .mantine-ColorSwatch-root
+  :is(
+    .mantine-ColorSwatch-colorOverlay,
+    .mantine-ColorSwatch-shadowOverlay,
+    .mantine-ColorSwatch-alphaOverlay,
+    .mantine-ColorSwatch-childrenOverlay
+  ) {
+  border-radius: 0;
+}
+.ink-ui .mantine-ColorSwatch-shadowOverlay {
+  box-shadow: inset 0 0 0 1px var(--ink-k);
+}
+
+/* ======================================================================================
+   Typography: Title, Text, Code, Blockquote, List, Mark, Highlight, Table, Divider
+   ====================================================================================== */
+.ink-ui .mantine-Title-root {
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Code-root {
+  border-radius: 0;
+  background: var(--ink-k-5);
+  color: var(--ink-k);
+  font-family: var(--ink-mono);
+}
+.ink-ui .mantine-Code-root[data-block] {
+  border: var(--ink-rule-soft);
+  border-inline-start: 3px solid var(--ink-k);
+  background: var(--ink-paper);
+}
+/* Blockquote: a heavy black rule at its left, the citation in mono. */
+.ink-ui .mantine-Blockquote-root {
+  border-radius: 0;
+  border-inline-start: 3px solid var(--ink-k);
+  background: transparent;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Blockquote-cite {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+.ink-ui .mantine-Blockquote-icon {
+  border-radius: 0;
+  background: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-List-root {
+  color: var(--ink-k);
+}
+.ink-ui .mantine-List-item::marker {
+  color: var(--ink-k);
+}
+/* Mark and Highlight: a yellow highlighter stroke, flat. */
+.ink-ui :is(.mantine-Mark-root, mark) {
+  background: var(--ink-y-80);
+  color: var(--ink-y-900);
+  padding-inline: 2px;
+}
+/* Divider: a black hairline (dashed and dotted are drawn solid, lighter); its label in mono. */
+.ink-ui .mantine-Divider-root {
+  border-color: var(--ink-k);
+}
+.ink-ui .mantine-Divider-root:is([data-variant='dashed'], [data-variant='dotted']) {
+  border-top-style: solid;
+  border-color: var(--ink-k-30);
+}
+.ink-ui .mantine-Divider-label {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+.ink-ui .mantine-Divider-label::before,
+.ink-ui .mantine-Divider-label::after {
+  border-color: var(--ink-k);
+}
+/* Table: hairlines; column titles in mono capitals; a row under the pointer gets a cyan edge
+   (cyan means touch); a selected row is highlighted in yellow. */
+.ink-ui .mantine-Table-table {
+  /* !important: the brand theme writes its rule colour inline on every table. */
+  --table-border-color: var(--ink-k-16) !important;
+  --table-striped-color: var(--ink-k-5);
+  --table-highlight-on-hover-color: transparent;
+  color: var(--ink-k);
+}
+.ink-ui .mantine-Table-th {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-k);
+  border-bottom: var(--ink-rule);
+}
+.ink-ui .mantine-Table-td {
+  font-variant-numeric: tabular-nums;
+}
+.ink-ui .mantine-Table-caption {
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+.ink-rows-clickable .mantine-Table-tr:where(tbody *) {
+  cursor: pointer;
+  transition: box-shadow var(--paper-snap) ease-out;
+}
+.ink-rows-clickable .mantine-Table-tr:where(tbody *):hover {
+  box-shadow: inset 3px 0 0 var(--ink-c);
+}
+.ink-rows-clickable .mantine-Table-tr:where(tbody *):focus-visible {
+  outline-offset: -2px;
+}
+.ink-ui .mantine-Table-tr[data-selected] {
+  background: var(--ink-y-80);
+  color: var(--ink-y-900);
+}
+
+/* ======================================================================================
+   App parts: order status
+   ====================================================================================== */
+/* Order status: a badge printed on a tint of the status's ink, framed and worded in its shade.
+   A quote is not a sale, so it is only a frame; open is yellow (work in hand), shipped cyan,
+   invoiced solid black, late magenta and always says Late. The Paper palette prints them in
+   the app's status colours. */
+.ink-ui .mantine-Badge-root.ink-status {
+  background: var(--status-tint);
+  border-color: var(--status-text);
+  color: var(--status-text);
+}
+.ink-ui .mantine-Badge-root.ink-status[data-status='quote'] {
+  --status-tint: var(--ink-paper);
+  --status-text: var(--ink-k);
+}
+.ink-ui .mantine-Badge-root.ink-status[data-status='open'] {
+  --status-tint: var(--ink-status-open-200);
+  --status-text: var(--ink-status-open-900);
+}
+.ink-ui .mantine-Badge-root.ink-status[data-status='shipped'] {
+  --status-tint: var(--ink-status-shipped-200);
+  --status-text: var(--ink-status-shipped-900);
+}
+.ink-ui .mantine-Badge-root.ink-status[data-status='invoiced'] {
+  --status-tint: var(--ink-k);
+  --status-text: var(--ink-k);
+  color: var(--ink-paper);
+}
+.ink-ui .mantine-Badge-root.ink-status[data-status='late'] {
+  --status-tint: var(--ink-m-200);
+  --status-text: var(--ink-m-900);
+}
+
+/* ======================================================================================
+   Motion: how things come and go
+   ======================================================================================
+   Ink's motion vocabulary, every timing named in theme/motion.ts (arriving as --ink-*):
+     feed   fed out from an edge like a sheet from a printer, and back into it on leaving: a
+            dropdown out of its field or button, a dialog down from its top edge, a notice or an
+            error message onto the page, a pill out of its left edge. Arrives at --ink-feed (a
+            dialog at --ink-enter), leaves at --ink-exit, always quicker.
+     stamp  Paper UI's stamp, flat: ink comes straight down onto a ticked box or radio, a
+            chosen chip's tick or a field's state marker, squashes a little and settles; it
+            lifts back off when unticked. --paper-stamp in, --paper-unstamp out.
+     fade   there, then gone, too quick to watch: tooltips, hover cards, a loading overlay, a new
+            tab's or step's content.
+     slide  a drawer, from its edge, at the panel speeds.
+   Mantine mounts and unmounts its overlays through transitionProps; theme/inkTheme.ts gives
+   them these. What Mantine simply mounts (an error message, an alert, a pill, a tab's panel) is
+   animated here as it renders in; it leaves at once. */
+
+/* The edge a fed thing comes from: the one it is joined at. A dropdown below its target comes
+   out of its top edge, one above out of its bottom edge, and so on; a dialog out of its top. */
+.ink-ui
+  :is(
+    .mantine-Popover-dropdown,
+    .mantine-Menu-dropdown,
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    .mantine-HoverCard-dropdown,
+    [data-dates-dropdown],
+    .mantine-Modal-content
+  ) {
+  --ink-feed-from: inset(-12px -12px calc(100% + 12px) -12px);
+}
+.ink-ui
+  :is(
+    .mantine-Popover-dropdown,
+    .mantine-Menu-dropdown,
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    .mantine-HoverCard-dropdown,
+    [data-dates-dropdown]
+  )[data-position^='top'] {
+  --ink-feed-from: inset(calc(100% + 12px) -12px -12px -12px);
+}
+.ink-ui
+  :is(
+    .mantine-Popover-dropdown,
+    .mantine-Menu-dropdown,
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    .mantine-HoverCard-dropdown,
+    [data-dates-dropdown]
+  )[data-position^='left'] {
+  --ink-feed-from: inset(-12px -12px -12px calc(100% + 12px));
+}
+.ink-ui
+  :is(
+    .mantine-Popover-dropdown,
+    .mantine-Menu-dropdown,
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    .mantine-HoverCard-dropdown,
+    [data-dates-dropdown]
+  )[data-position^='right'] {
+  --ink-feed-from: inset(-12px calc(100% + 12px) -12px -12px);
+}
+
+@keyframes ink-feed-down {
+  from {
+    clip-path: inset(-12px -12px calc(100% + 12px) -12px);
+  }
+  to {
+    clip-path: inset(-12px);
+  }
+}
+@keyframes ink-feed-right {
+  from {
+    clip-path: inset(-12px calc(100% + 12px) -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px);
+  }
+}
+@keyframes ink-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Fed onto the page as they render: an error under a field, a notice, a notification. */
+.ink-ui :is(.mantine-InputWrapper-error, .mantine-Alert-root, .mantine-Notification-root) {
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+/* A pill added to a field comes out of its left edge, the way a line of type is set. */
+.ink-ui .mantine-Pill-root {
+  animation: ink-feed-right var(--ink-feed) var(--ink-ease-out);
+}
+/* A tab's or a step's content replaces the last one's: a quick fade. */
+.ink-ui :is(.mantine-Tabs-panel, .mantine-Stepper-content) {
+  animation: ink-fade-in var(--ink-refresh) var(--ink-ease-out);
+}
+/* A field's state marker is stamped onto its corner when the state arrives (on the field, or on
+   a joined dropdown's corner). */
+.ink-ui .mantine-Input-wrapper:has(> .mantine-Input-input[data-error])::before,
+.ink-ui :is(.ink-state-warning, .ink-state-valid) .mantine-Input-wrapper::before,
+.ink-ui
+  :is(
+    .mantine-Combobox-dropdown,
+    .mantine-Select-dropdown,
+    .mantine-MultiSelect-dropdown,
+    .mantine-Autocomplete-dropdown,
+    .mantine-TagsInput-dropdown,
+    [data-dates-dropdown]
+  )[data-position^='bottom']::before {
+  animation: ink-stamp var(--paper-stamp);
+}
+/* Unchoosing a chip lifts its ink off at the exit speed (boxes and radios lift their stamp,
+   above). */
+.ink-ui .mantine-Chip-label {
+  transition:
+    background-color var(--ink-exit) var(--ink-ease-in),
+    border-color var(--ink-exit) var(--ink-ease-in),
+    color var(--ink-exit) var(--ink-ease-in);
+}
+/* The chosen tab's rule and fill change at the snap speed. */
+.ink-ui .mantine-Tabs-tab {
+  transition:
+    border-color var(--paper-snap) ease-out,
+    background-color var(--paper-snap) ease-out,
+    color var(--paper-snap) ease-out;
+}
+
+/* ======================================================================================
+   The app: its shell and its own parts (App.tsx, AuthFrame.tsx, uims.css), in Ink
+   ======================================================================================
+   The board shows round a column of sheets: the header strip and, below it, the screen's
+   sheet. No printer's marks or layout guides in the app: those are only on the /ink pages. */
+
+/* A sheet: white paper in a 1px black frame. */
+.ink-ui .ink-sheet {
+  background: var(--ink-paper);
+  outline: var(--ink-rule);
+}
+
+/* The header: the board above and round the header sheet. */
+.ink-ui .uims-header {
+  background: var(--ink-paper);
+  border-bottom: 0;
+}
+/* The menu: words in the second text step; the page you are on in black with a rule under it. */
+.ink-ui .uims-topnav a {
+  color: var(--ink-text-2);
+  transition:
+    color var(--ink-fast) var(--ink-ease-out),
+    border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-ui .uims-topnav a:hover {
+  color: var(--ink-k);
+}
+.ink-ui .uims-topnav a[aria-current='page'] {
+  color: var(--ink-k);
+  border-bottom-color: var(--ink-k);
+}
+/* The account button: a bare label; open, it takes a black frame and its menu joins it. */
+.ink-ui .uims-account {
+  color: var(--ink-k);
+  border: var(--ink-hair) solid transparent;
+  transition: border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-ui .uims-account[aria-expanded='true'] {
+  border-color: var(--ink-k);
+  background: var(--ink-paper);
+}
+
+/* The fold-out menu (under lg): a sheet on the board under the header. */
+.ink-ui .uims-navbar {
+  background: var(--ink-paper);
+  border: 0;
+  padding: 12px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  overflow-y: auto;
+}
+.ink-ui .uims-navbar-sheet {
+  animation: ink-feed-down var(--ink-feed) var(--ink-ease-out);
+}
+.ink-ui .uims-sidenav a {
+  border-bottom: 0;
+  border-left: 2px solid transparent;
+}
+.ink-ui .uims-sidenav a[aria-current='page'] {
+  border-left-color: var(--ink-k);
+}
+.ink-ui .uims-navbar-account {
+  border-top: var(--ink-rule-soft);
+}
+
+/* List toolbar (components/ListToolbar.tsx): the bar above a list. Compact, every piece in its
+   own frame with clear space round it, every control 44px tall:
+     the search    half the width (the full width under md, the tablet breakpoint)
+     the filters   framed fields, each with its icon and name inside on the left behind a hairline
+                   in the frame's colour (FilterLabel); their own labels are kept for screen
+                   readers only
+     the results   just above the table, under a soft rule: the count at the left, the pages (as
+                   text) at the right */
+.uims-list-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* A list: its toolbar, then its table, 12px apart, the same as the toolbar's rows. */
+.uims-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.uims-list-toolbar-search {
+  width: 50%;
+  min-width: 0;
+}
+@media (max-width: 47.99em) {
+  .uims-list-toolbar-search {
+    width: 100%;
+  }
+}
+/* The results row is parted from the controls above by a soft rule, the same space either side. */
+.uims-list-toolbar-results {
+  padding-top: 12px;
+  border-top: var(--ink-rule-soft);
+  display: flex;
+  flex-wrap: wrap;
+  /* The count sits on the same bottom line as the page buttons. */
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.uims-list-count-group {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.uims-list-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Pages as plain text, to take little room: numbers and arrows in a row, no frames. The page
+   you are on is black and bold with a rule under it; the others are grey, cyan under the pointer.
+   (They are still buttons, for the keyboard and screen readers.) */
+.ink-ui .uims-list-toolbar .mantine-Pagination-control,
+.ink-ui .uims-list-toolbar .mantine-Pagination-control:hover,
+.ink-ui .uims-list-toolbar .mantine-Pagination-control[data-active],
+.ink-ui .uims-list-toolbar .mantine-Pagination-control:is(:disabled, [data-disabled]) {
+  height: auto;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-text-2);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4;
+}
+.ink-ui .uims-list-toolbar .mantine-Pagination-control:hover:not([data-active], :disabled, [data-disabled]) {
+  color: var(--ink-c-text);
+}
+.ink-ui .uims-list-toolbar .mantine-Pagination-control[data-active] {
+  color: var(--ink-k);
+  font-weight: 700;
+  border-bottom-color: var(--ink-k);
+}
+.ink-ui .uims-list-toolbar .mantine-Pagination-control:is(:disabled, [data-disabled]) {
+  color: var(--ink-text-3);
+  opacity: 0.5;
+}
+.ink-ui .uims-list-toolbar .mantine-Pagination-dots {
+  height: auto;
+  min-width: 0;
+  padding: 2px 2px;
+  color: var(--ink-text-3);
+}
+.uims-list-toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* Labels of the search and the filters: for screen readers; the search says what it is in its
+   placeholder, the filters in their FilterLabel. */
+.uims-list-toolbar .mantine-InputWrapper-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.uims-filter-label {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  width: 100%;
+  padding-inline: 10px;
+  gap: 6px;
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ink-text-2);
+  border-inline-end: var(--ink-hair) solid var(--ink-field-line, var(--ink-k));
+  white-space: nowrap;
+}
+/* The field's section is the full height, so the label's hairline runs top to bottom. */
+.uims-list-toolbar-filters .mantine-Input-section[data-position='left'] {
+  height: 100%;
+  top: 0;
+  bottom: 0;
+  justify-content: stretch;
+}
+.uims-list-toolbar-filters .mantine-Input-input {
+  padding-inline-start: calc(var(--input-left-section-width) + 10px);
+}
+
+/* The search's dropdown (components/SearchBox.tsx), joined to the field like any other:
+     recent searches   a mono heading with Clear at its right, then the searches
+     suggestions       an icon for what each is, the suggestion as one run of text, a note at
+                       the right
+     did you mean      a line of text, the suggestion in bold; it is an option, so the arrow
+                       keys reach it and it turns cyan like the rest */
+.ink-ui .uims-search-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 4px 12px;
+  border-bottom: var(--ink-rule-soft);
+  font-family: var(--ink-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-text-2);
+}
+.ink-ui .uims-search-head .mantine-Button-root {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.ink-ui .uims-search-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ink-ui .uims-search-option > svg {
+  flex: none;
+  color: var(--ink-text-2);
+}
+.ink-ui .uims-search-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A suggestion for typed text (SearchParts' TypedText): what it adds is bold, the typed part
+   stays regular, in one run with no space between them. */
+.ink-ui .uims-search-value[data-typed] {
+  font-weight: 700;
+}
+.ink-ui .uims-search-typed {
+  font-weight: 400;
+}
+.ink-ui .uims-search-detail {
+  margin-inline-start: auto;
+  padding-inline-start: 12px;
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink-text-2);
+}
+.ink-ui .uims-search-dym {
+  color: var(--ink-text-2);
+}
+.ink-ui .uims-search-dym strong {
+  color: var(--ink-k);
+}
+.ink-ui .uims-search-dym:is(:hover, [data-combobox-selected]) strong {
+  color: inherit;
+}
+
+/* Status marks on their own (statuses picked in a filter): a square in the status badge's
+   colours. */
+.ink-ui .uims-status-mark {
+  border-width: var(--ink-hair);
+  background: var(--status-tint);
+  border-color: var(--status-text);
+}
+.ink-ui .uims-status-mark[data-status='quote'] {
+  --status-tint: var(--ink-paper);
+  --status-text: var(--ink-k);
+}
+.ink-ui .uims-status-mark[data-status='open'] {
+  --status-tint: var(--ink-status-open-200);
+  --status-text: var(--ink-status-open-900);
+}
+.ink-ui .uims-status-mark[data-status='shipped'] {
+  --status-tint: var(--ink-status-shipped-200);
+  --status-text: var(--ink-status-shipped-900);
+}
+.ink-ui .uims-status-mark[data-status='invoiced'] {
+  --status-tint: var(--ink-k);
+  --status-text: var(--ink-k);
+}
+
+/* A row's own link (the order no., the company): it reads as the rest of the row, never
+   underlined, because a click anywhere on the row does the same thing. */
+.ink-ui .uims-row-link,
+.ink-ui .uims-row-link:hover {
+  color: inherit;
+  text-decoration: none;
+}
+/* Rows that open something: under the pointer the row's words turn cyan. */
+.ink-ui .uims-clickable-rows tbody tr {
+  transition: color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-ui .uims-clickable-rows tbody tr:hover {
+  color: var(--ink-c-text);
+}
+
+/* The side panel floats: a black frame on its open edge and the printed shadow. */
+.ink-ui .uims-panel {
+  background: var(--ink-paper);
+  border-left: var(--ink-rule);
+  box-shadow: -4px 0 0 var(--ink-k);
+}
+.ink-ui .uims-panel-overlay {
+  background: var(--ink-scrim);
+}
+
+/* The job board: each stage a column under a black rule; each job a registered frame. A
+   column a job is dragged over is tinted cyan. */
+.ink-ui .uims-board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+  transition: background-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-ui .uims-board-col[data-over] {
+  background: var(--ink-c-100);
+}
+.ink-ui .uims-board-col-head {
+  border-bottom: var(--ink-rule);
+}
+.ink-ui .uims-board-job {
+  position: relative;
+  padding: 10px 12px;
+  border: var(--ink-rule-soft);
+  background: var(--ink-paper);
+  transition: border-color var(--ink-fast) var(--ink-ease-out);
+}
+.ink-ui .uims-board-job:not([data-readonly]):hover {
+  border-color: var(--ink-k);
+}
+/* The card being dragged leaves a grey tint where it lay (the browser draws the card itself
+   under the pointer). */
+.ink-ui .uims-board-job[data-dragging] {
+  opacity: 1;
+  background: var(--ink-k-100);
+  border-color: transparent;
+}
+.ink-ui .uims-board-job[data-dragging] > * {
+  visibility: hidden;
+}
+
+/* ======================================================================================
+   Reduced motion: nothing fed, stamped or slid; things fade
+   ====================================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .ink-ui
+    :is(
+      .mantine-Checkbox-inner,
+      .mantine-Radio-inner,
+      .mantine-CheckboxIndicator-indicator,
+      .mantine-RadioIndicator-indicator
+    )::before,
+  .ink-ui :is(.mantine-Checkbox-icon, .mantine-CheckboxIndicator-icon, .mantine-Chip-checkIcon) {
+    transform: none;
+    animation: none !important;
+  }
+  .ink-ui :is(.mantine-Radio-icon, .mantine-RadioIndicator-icon) {
+    --radio-icon-transform: none;
+    animation: none !important;
+  }
+  /* The loader keeps its three dots printed; only their ink changes, slowly. */
+  .ink-loader-dot {
+    animation: none;
+  }
+  .ink-ui :is(.mantine-Button-root, .mantine-ActionIcon-root, .mantine-Toggle-root) {
+    transition: none;
+  }
+  /* Nothing is fed or passed: what renders in fades at the exit speed; markers just appear. */
+  .ink-ui
+    :is(
+      .mantine-InputWrapper-error,
+      .mantine-Alert-root,
+      .mantine-Notification-root,
+      .mantine-Pill-root,
+      .mantine-Tabs-panel,
+      .mantine-Stepper-content
+    ) {
+    animation: ink-fade-in var(--ink-exit) var(--ink-ease-out);
+  }
+  .ink-ui .mantine-Input-wrapper::before,
+  .ink-ui
+    :is(
+      .mantine-Combobox-dropdown,
+      .mantine-Select-dropdown,
+      .mantine-MultiSelect-dropdown,
+      .mantine-Autocomplete-dropdown,
+      .mantine-TagsInput-dropdown,
+      [data-dates-dropdown]
+    )::before {
+    animation: none;
+  }
+  .ink-ui .uims-navbar-sheet {
+    animation: ink-fade-in var(--ink-exit) var(--ink-ease-out);
+  }
+}
+
+/* A list with nothing to show: mantine-datatable's empty-state icon, unframed and flat (it is a
+   grey disc by default). */
+.ink-ui .mantine-datatable-empty-state-icon {
+  border-radius: 0;
+  background: none;
+  color: var(--ink-text-2);
+}
+/* A select's chevron in the field's line colour, so it follows the field's state. */
+.ink-ui .mantine-ComboboxChevron-chevron {
+  --combobox-chevron-color: var(--ink-field-line, var(--ink-text-2));
+  color: var(--combobox-chevron-color);
+}
