@@ -601,7 +601,7 @@ a {
 .carton-controls > .seg {
   justify-self: start;
 }
-.carton-controls :is(.dims, p, .carton-prices, .carton-custom) {
+.carton-controls :is(.dims, p, .carton-prices, .carton-custom, .carton-quote) {
   grid-column: 1 / -1;
 }
 .carton-controls fieldset {

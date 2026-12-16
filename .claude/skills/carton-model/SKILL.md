@@ -30,7 +30,7 @@ sizing). Revisit if one of those gains a size table or custom sizes.
 | File | Role |
 | --- | --- |
 | `static/js/solids.js` | Rigid solids with no moving parts (favor wedge, pillow, wall panel), as faces tagged with a `surface` and `printed`. |
-| `static/js/carton.js` | Pure geometry and SVG rendering, shared by the build and the browser. `KINDS`, `cartonState`, `cartonGeometry`, `cartonPolygons`, `renderCartonSvg`, `cartonViewBox`, sizing helpers (`itemForSize`, `steppedSize`, `customSizeMessage`, `customSizeQuote`). |
+| `static/js/carton.js` | Pure geometry and SVG rendering, shared by the build and the browser. `KINDS`, `cartonState`, `cartonGeometry`, `cartonPolygons`, `renderCartonSvg`, `cartonViewBox`, sizing helpers (`itemForSize`, `steppedSize`, `customSizeMessage`, `cartonQuote`). |
 | `static/js/carton-view.js` | Browser: reads the form, tweens between states, updates prices, step buttons and the custom-price block. |
 | `static/js/price-row.js` | Renders the matching pricing row as quantity and price pairs (build and browser). |
 | `src/render/carton-model.mjs` | Server render: gallery panel, gallery thumbnail, the controls form. |

@@ -1,6 +1,6 @@
 import { escapeHtml as e, formatQuantityLabel } from "../format.mjs"
 import { priceRowHtml } from "../../static/js/price-row.js"
-import { renderCartonSvg, cartonState, itemForSize, steppedSize, sizeLimits, sizeMessage, customSizeMessage, customSizeQuote, KINDS, VIEWS, hasFlaps, dimensionsOf } from "../../static/js/carton.js"
+import { renderCartonSvg, cartonState, itemForSize, steppedSize, sizeLimits, sizeMessage, customSizeMessage, cartonQuote, KINDS, VIEWS, hasFlaps, dimensionsOf } from "../../static/js/carton.js"
 import { quoteUrlFor } from "../urls.mjs"
 
 // Sizes move in eighths of an inch, the finest fraction the catalog uses (2 3/8 in.).
@@ -80,7 +80,7 @@ function matchingPrices(pricing, item) {
   return rows.length ? priceRowHtml(columns, rows) : ""
 }
 
-export function cartonModelControls(model, { pricing, productName, quoteUrl }) {
+export function cartonModelControls(model, { pricing, productName, quoteUrl, company }) {
   const size = model.defaultSize
   const item = itemForSize(model.sizes, size)
   const limits = sizeLimits(model.sizes)
@@ -97,9 +97,12 @@ ${choiceControls(model, state)}
 <fieldset class="dims"><legend class="vh">Size in inches</legend><div style="--fields:${dimensions.order.length}">${sizeInputs}${stepButtons(model)}</div></fieldset>
 <p class="ink-text carton-item" aria-live="polite" data-carton-item${item ? "" : " hidden"}>${e(sizeMessage(item))}</p>
 <div class="carton-prices" data-carton-prices>${item ? matchingPrices(pricing, item) : ""}</div>
-<div class="carton-custom" data-carton-custom data-quote-base="${e(quoteUrl)}" data-product="${e(productName)}" data-unit="${e(model.unit)}"${item ? " hidden" : ""}>
+<div class="carton-custom" data-carton-custom${item ? " hidden" : ""}>
 <p class="ink-text" data-carton-custom-text>${e(customSizeMessage(state, model.unit))}</p>
-<a class="ink-button" href="${e(quoteUrlFor(quoteUrl, productName, customSizeQuote(state, model.unit)))}" data-carton-custom-link>Get a custom price</a>
+</div>
+<div class="ink-group pcta carton-quote" style="--ink-gap: 12px 24px" data-carton-quote data-quote-base="${e(quoteUrl)}" data-product="${e(productName)}" data-unit="${e(model.unit)}">
+<a class="ink-button" data-size="lg" href="${e(quoteUrlFor(quoteUrl, productName, cartonQuote(state, model.unit, item)))}" data-quote-link>Get a free quote</a>
+<p class="ink-text">Or call <a class="ink-link" href="tel:${e(company.phoneE164)}">${e(company.phone)}</a></p>
 </div>
 </form>
 <script type="application/json" data-carton-sizes>${sizesJson}</script>`

@@ -694,10 +694,12 @@ export function customSizeMessage(state, unit) {
   return `This size isn't in our price table, but we make them to any size. Send us the ${formatSize(state, unit)} size and the quantity you need, and we'll price it for you.`
 }
 
-// What the quote page receives for a size not in the table: the closure style (for a
-// kind that has one) and the size, so the request names the box exactly.
-export function customSizeQuote(state, unit) {
-  return { style: KINDS[state.kind].styles?.[state.style] ?? "", size: formatSize(state, unit) }
+// What the quote page receives for the drawn box: the closure style (for a kind that
+// has one) and the size, with its item number when the size table lists it, so the
+// request names the box exactly. A table that lists sizes, not item numbers, adds nothing.
+export function cartonQuote(state, unit, item = null) {
+  const size = formatSize(state, unit)
+  return { style: KINDS[state.kind].styles?.[state.style] ?? "", size: item && item !== size ? `${size} (item ${item})` : size }
 }
 
 export function sizeLimits(sizes) {

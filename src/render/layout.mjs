@@ -12,7 +12,7 @@ const LOGO_HEIGHT = 72
 
 // current: which header link is the page you're on ("catalog" or none).
 // quoteUrl: where the quote button goes; a product page passes its own link, which
-// names the product.
+// names the product. On a carton page carton-view.js adds the drawn size (data-quote-link).
 function header({ config, company, current, quoteUrl }) {
   const here = (name) => (current === name ? ' aria-current="page"' : "")
   return `<header class="hdr">
@@ -25,7 +25,7 @@ function header({ config, company, current, quoteUrl }) {
 </nav>
 <div class="hdr-cta">
 <a class="ink-link hdr-phone" href="tel:${e(company.phoneE164)}">${e(company.phone)}</a>
-<a href="${e(quoteUrl ?? config.quoteUrl)}" class="ink-button" data-variant="black" data-size="sm">Get a free quote</a>
+<a href="${e(quoteUrl ?? config.quoteUrl)}" class="ink-button" data-variant="black" data-size="sm" data-quote-link>Get a free quote</a>
 </div>
 </div>
 </header>`

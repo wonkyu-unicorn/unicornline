@@ -1,7 +1,7 @@
 // Animates the carton model between states as the visitor changes style, view or
 // size, and highlights the matching row in the pricing table.
 
-import { renderCartonSvg, cartonViewBox, cartonState, foldStateAt, FOLDS, itemForSize, steppedSize, sizeLimits, sizeMessage, customSizeMessage, customSizeQuote } from "/js/carton.js"
+import { renderCartonSvg, cartonViewBox, cartonState, foldStateAt, FOLDS, itemForSize, steppedSize, sizeLimits, sizeMessage, customSizeMessage, cartonQuote } from "/js/carton.js"
 import { priceRowHtml } from "/js/price-row.js"
 
 const MIN_SIZE = 1
@@ -81,7 +81,9 @@ function setUpCarton(root) {
   const stepButtons = [...root.querySelectorAll("[data-carton-step]")]
   const custom = root.querySelector("[data-carton-custom]")
   const customText = custom.querySelector("[data-carton-custom-text]")
-  const customLink = custom.querySelector("[data-carton-custom-link]")
+  const quote = root.querySelector("[data-carton-quote]")
+  // The quote button under the controls and the header's: both carry the drawn box.
+  const quoteLinks = [...document.querySelectorAll("[data-quote-link]")]
   const priceRows = [...document.querySelectorAll(".ptable tbody tr")]
   const priceColumns = [...document.querySelectorAll(".ptable thead th")].map((cell) => ({
     label: cell.textContent.trim(),
@@ -109,6 +111,7 @@ function setUpCarton(root) {
     const cells = matches.map((row) => [...row.cells].map((cell) => cell.textContent.trim()))
     pricesBox.innerHTML = priceRowHtml(priceColumns, cells)
     showCustomPrice(target, !item)
+    updateQuoteLinks(target, item)
     for (const button of stepButtons) {
       const available = Boolean(steppedSize(sizes, target, Number(button.dataset.cartonStep)))
       if (available) button.removeAttribute("aria-disabled")
@@ -127,17 +130,18 @@ function setUpCarton(root) {
 
   function showCustomPrice(target, needed) {
     custom.hidden = !needed
-    if (!needed) return
-    const { unit, product, quoteBase } = custom.dataset
-    customText.textContent = customSizeMessage(target, unit)
-    // The same link the build writes (quoteUrlFor in src/urls.mjs), for the size now drawn.
+    if (needed) customText.textContent = customSizeMessage(target, quote.dataset.unit)
+  }
+
+  // The same link the build writes (quoteUrlFor in src/urls.mjs), for the box now drawn.
+  function updateQuoteLinks(target, item) {
+    const { unit, product, quoteBase } = quote.dataset
     const url = new URL(quoteBase)
     url.searchParams.set("product", product)
-    const { style, size } = customSizeQuote(target, unit)
+    const { style, size } = cartonQuote(target, unit, item)
     if (style) url.searchParams.set("style", style)
-    else url.searchParams.delete("style")
     url.searchParams.set("size", size)
-    customLink.href = url.toString()
+    for (const link of quoteLinks) link.href = url.toString()
   }
 
   const initial = readTarget()

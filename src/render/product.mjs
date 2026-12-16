@@ -91,8 +91,8 @@ function quoteAction(product, company, config) {
 </div>`
 }
 
-// A product with a carton model puts the model's controls where the quote button
-// would be; the header still carries the quote button and phone number.
+// A product with a carton model puts the model's controls above the quote button;
+// the button (and the header's) carries the drawn style and size.
 function productTop(product, category, catalog, config) {
   const { company } = catalog
   const { model } = product
@@ -102,7 +102,7 @@ ${breadcrumb(product, category)}
 <div class="ink-stack ptop-words">
 <h1 class="ink-h1">${e(product.name)}</h1>
 <p class="ink-text lead">${e(product.description)}</p>
-${model ? cartonModelControls(model, { pricing: product.pricing, productName: product.name, quoteUrl: config.quoteUrl }) : quoteAction(product, company, config)}
+${model ? cartonModelControls(model, { pricing: product.pricing, productName: product.name, quoteUrl: config.quoteUrl, company }) : quoteAction(product, company, config)}
 </div>
 ${gallery(product, config)}
 </div>
